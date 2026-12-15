@@ -7,6 +7,7 @@ $root = dirname(__DIR__);
 require $root . '/app/Core/helpers.php';
 require $root . '/app/Core/CommandRunner.php';
 require $root . '/app/Services/CronJobService.php';
+require $root . '/app/Services/StuckProcessCleaner.php';
 require $root . '/app/Services/OperationalAlertsService.php';
 
 try {

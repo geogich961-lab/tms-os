@@ -10,6 +10,18 @@ declare(strict_types=1);
  * nhiệt độ (termux-api nếu có) và Cloudflare Tunnel rớt.
  * Mỗi loại cảnh báo chỉ gửi lại sau khoảng cooldown để không spam; khi một
  * bất thường đang theo dõi trở lại bình thường, gửi một tin "đã hồi phục".
+ *
+ * V17.1.15 — chống lặp tin + tự dọn tiến trình treo (sự cố 15/12/2026:
+ * RAM chạm 90% và Telegram nhận 3 tin cảnh báo giống hệt nhau cùng phút):
+ * - run() giữ khóa flock độc quyền: nhiều lượt cron chạy chồng nhau (cron
+ *   engine + crond, hoặc vòng trước đo pin lâu) không còn cùng đọc state cũ
+ *   rồi cùng gửi một cảnh báo.
+ * - Cảnh báo theo cạnh: mỗi đợt vượt ngưỡng chỉ báo MỘT lần (riêng pin nguy
+ *   kịch vẫn nhắc lại theo cooldown khẩn), hồi phục chỉ báo một lần và chỉ
+ *   cho loại đã từng được báo.
+ * - Trước khi đo, tự dọn tiến trình Termux API treo quá 120 giây
+ *   (StuckProcessCleaner) — chính các tiến trình đo pin bị treo tích tụ là
+ *   nguyên nhân phụ đẩy RAM lên ngưỡng.
  */
 final class OperationalAlertsService
 {
@@ -48,6 +60,7 @@ final class OperationalAlertsService
             'battery_low_percent' => $low,
             'battery_critical_percent' => $critical,
             'battery_critical_cooldown_minutes' => max(5, min(60, (int)($config['battery_critical_cooldown_minutes'] ?? 15))),
+            'cleanup_stuck_api' => (bool)($config['cleanup_stuck_api'] ?? true),
         ];
     }
 
@@ -71,16 +84,21 @@ final class OperationalAlertsService
             'battery_low_percent' => $low,
             'battery_critical_percent' => $critical,
             'battery_critical_cooldown_minutes' => max(5, min(60, (int)($input['battery_critical_cooldown_minutes'] ?? 15))),
+            'cleanup_stuck_api' => (bool)($input['cleanup_stuck_api'] ?? false),
         ];
         $this->writeJson($this->configFile, $config);
         $this->syncCron();
         return $config;
     }
 
-    /** Đăng ký/gỡ cron job chạy mỗi 15 phút theo cấu hình. */
+    /**
+     * Đăng ký/gỡ cron job chạy mỗi 15 phút theo cấu hình.
+     * Cron còn cần khi chỉ bật tự dọn tiến trình treo mà tắt cảnh báo.
+     */
     public function syncCron(): void
     {
-        if (!$this->config()['enabled']) {
+        $config = $this->config();
+        if (!$config['enabled'] && !$config['cleanup_stuck_api']) {
             $this->cron->delete(self::CRON_JOB_ID);
             return;
         }
@@ -220,29 +238,93 @@ final class OperationalAlertsService
             $conditions['tunnel'] = '🌐 Cloudflare Tunnel đã cấu hình nhưng cloudflared không chạy. Website công khai đang offline — vào Guardian/Cloudflare để khởi động lại.';
         }
 
-        // --- Lọc theo cooldown từng loại (mức pin nguy kịch nhắc dày hơn) ---
+        // --- Báo theo cạnh: mỗi đợt vượt ngưỡng chỉ báo một lần ---
+        // 'notified' = các loại đã báo trong đợt vi phạm hiện tại. State cũ
+        // chưa có khóa này thì coi các loại đang vi phạm là đã báo (tránh
+        // báo lại + vẫn gửi được tin hồi phục sau nâng cấp).
+        $notified = array_values(array_filter(
+            (array)($state['notified'] ?? $previousActive),
+            'is_string'
+        ));
         $cooldown = $config['cooldown_minutes'] * 60;
         $criticalCooldown = (int)($config['battery_critical_cooldown_minutes'] ?? 15) * 60;
         $alerts = [];
         foreach ($conditions as $key => $message) {
             $limit = $key === 'battery_critical' ? $criticalCooldown : $cooldown;
-            if ((int)($state['last_sent'][$key] ?? 0) <= time() - $limit) {
+            $cooldownElapsed = (int)($state['last_sent'][$key] ?? 0) <= time() - $limit;
+            // Pin nguy kịch nhắc lại theo cooldown khẩn; loại khác chỉ báo
+            // lần đầu của đợt (cooldown vẫn chặn báo dồn khi chỉ số nhấp
+            // nhô quanh ngưỡng: chưa báo được vòng này thì vòng sau báo).
+            $shouldSend = $key === 'battery_critical'
+                ? $cooldownElapsed
+                : (!in_array($key, $notified, true) && $cooldownElapsed);
+            if ($shouldSend) {
                 $alerts[$key] = $message;
                 $state['last_sent'][$key] = time();
+                if (!in_array($key, $notified, true)) {
+                    $notified[] = $key;
+                }
             }
         }
 
         $state['active'] = array_keys($conditions);
-        $state['recovered'] = array_values(array_diff($previousActive, $state['active']));
+        // Hồi phục: chỉ báo cho loại đã từng được báo, đúng một lần.
+        $recoveredAll = array_values(array_diff($previousActive, $state['active']));
+        $state['recovered'] = array_values(array_intersect($recoveredAll, $notified));
+        $state['notified'] = array_values(array_diff($notified, $recoveredAll));
         return $alerts;
     }
 
-    /** Một vòng kiểm tra: thu thập → đánh giá → gửi Telegram → lưu state. */
+    /**
+     * Một vòng kiểm tra: khóa chống chạy chồng → dọn tiến trình treo →
+     * thu thập → đánh giá → gửi Telegram → lưu state.
+     */
     public function run(): array
     {
         $config = $this->config();
+
+        // Khóa độc quyền không chờ: lượt cron khác đang chạy thì lượt này
+        // bỏ qua lặng lẽ. Đây là chốt chống gửi trùng nhiều tin cùng phút
+        // khi cron engine/crond cùng kích hoạt hoặc vòng trước chạy lâu.
+        $lockDir = dirname($this->stateFile);
+        if (!is_dir($lockDir)) {
+            @mkdir($lockDir, 0700, true);
+        }
+        $lockHandle = @fopen($lockDir . '/alerts-check.lock', 'c');
+        if ($lockHandle !== false && !flock($lockHandle, LOCK_EX | LOCK_NB)) {
+            fclose($lockHandle);
+            return ['ok' => true, 'alerts' => [], 'metrics' => [], 'skipped' => 'locked'];
+        }
+
+        try {
+            return $this->runLocked($config);
+        } finally {
+            if ($lockHandle !== false) {
+                flock($lockHandle, LOCK_UN);
+                fclose($lockHandle);
+            }
+        }
+    }
+
+    private function runLocked(array $config): array
+    {
         $state = @json_decode((string)@file_get_contents($this->stateFile), true);
         $state = is_array($state) ? $state : [];
+
+        // Dọn tiến trình Termux API treo trước khi đo để chỉ số RAM phản
+        // ánh đúng sau khi đã giải phóng; ghi nhật ký khi có dọn thật.
+        if ($config['cleanup_stuck_api']) {
+            try {
+                $cleanup = (new StuckProcessCleaner())->clean();
+                $state['last_cleanup'] = ['at' => date('c')] + $cleanup;
+                if ($cleanup['killed'] > 0) {
+                    $this->logCleanup($cleanup);
+                }
+            } catch (Throwable) {
+                // Dọn lỗi không được chặn vòng cảnh báo.
+            }
+        }
+
         $metrics = $this->collectMetrics();
         $alerts = $config['enabled'] ? $this->evaluate($config, $metrics, $state) : [];
         if ($alerts !== []) {
@@ -286,6 +368,30 @@ final class OperationalAlertsService
             'cron_registered' => $registered,
             'termux_api_available' => CommandRunner::proc(['termux-battery-status'], 5)['code'] === 0,
         ];
+    }
+
+    /** Nhật ký mỗi lần dọn được tiến trình treo: số lượng + RAM trước/sau. */
+    private function logCleanup(array $cleanup): void
+    {
+        $dir = $this->home . '/logs/services';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+        $file = $dir . '/alerts-cleanup.log';
+        // Cắt ngắn khi nhật ký phình quá 256 KB (giữ phần mới nhất).
+        if (is_file($file) && (int)@filesize($file) > 262144) {
+            $tail = (string)@file_get_contents($file, false, null, -65536);
+            @file_put_contents($file, $tail, LOCK_EX);
+        }
+        $line = sprintf(
+            "%s da don %d tien trinh Termux API treo (pid: %s), RAM kha dung %s MB -> %s MB\n",
+            date('Y-m-d H:i:s'),
+            (int)$cleanup['killed'],
+            implode(',', (array)$cleanup['pids']),
+            $cleanup['avail_before_mb'] === null ? '?' : (string)$cleanup['avail_before_mb'],
+            $cleanup['avail_after_mb'] === null ? '?' : (string)$cleanup['avail_after_mb']
+        );
+        @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
     }
 
     private function writeJson(string $file, array $data): void

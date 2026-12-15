@@ -4,7 +4,7 @@
 <section class="panel-card"><h2>Theo dõi dịch vụ</h2><label class="check-line"><input type="checkbox" data-service-alert checked> Báo khi Nginx, PHP Engine, MariaDB hoặc SSH chuyển từ chạy sang dừng.</label><p class="muted">Trình duyệt Android có thể ngừng kiểm tra khi hệ thống đóng hoàn toàn PWA. TMS OS không tuyên bố thay thế dịch vụ giám sát nền của Android.</p></section>
 <?php $alertConfig=$alerts['config']??[];$alertState=$alerts['state']??[];?>
 <section class="panel-card" id="ops-alerts-card"><h2>Cảnh báo vận hành qua Telegram</h2>
-<p class="muted">Kiểm tra mỗi 15 phút qua cron và gửi Telegram khi vượt ngưỡng — bảo vệ điện thoại cắm điện 24/7: pin cạn khi không có điện vào (nguy cơ tắt nguồn), bộ nhớ đầy, RAM cạn, pin sạc 100% quá lâu (nguy cơ phồng pin), quá nóng và Tunnel rớt. Mỗi loại chỉ nhắc lại sau khoảng cooldown; bất thường nào hết sẽ có tin báo đã hồi phục.</p>
+<p class="muted">Kiểm tra mỗi 15 phút qua cron và gửi Telegram khi vượt ngưỡng — bảo vệ điện thoại cắm điện 24/7: pin cạn khi không có điện vào (nguy cơ tắt nguồn), bộ nhớ đầy, RAM cạn, pin sạc 100% quá lâu (nguy cơ phồng pin), quá nóng và Tunnel rớt. Mỗi đợt vượt ngưỡng chỉ báo một lần (pin nguy kịch nhắc lại theo khoảng riêng); bất thường nào hết sẽ có một tin báo đã hồi phục.</p>
 <form method="post" action="/notifications/alerts/config" class="form-stack">
 	<input type="hidden" name="csrf" value="<?=tms_h($csrf)?>">
 	<label class="check-line"><input type="checkbox" name="enabled" value="1" <?=!empty($alertConfig['enabled'])?'checked':''?>><span>Bật cảnh báo vận hành</span></label>
@@ -25,6 +25,7 @@
 	<label class="check-line"><input type="checkbox" name="check_battery_low" value="1" <?=!empty($alertConfig['check_battery_low'])?'checked':''?>><span>Cảnh báo pin thấp khi không có điện vào (chống tắt nguồn)</span></label>
 	<label class="check-line"><input type="checkbox" name="check_battery" value="1" <?=!empty($alertConfig['check_battery'])?'checked':''?>><span>Theo dõi pin (cần termux-api: pkg install termux-api)</span></label>
 	<label class="check-line"><input type="checkbox" name="check_tunnel" value="1" <?=!empty($alertConfig['check_tunnel'])?'checked':''?>><span>Cảnh báo Cloudflare Tunnel rớt</span></label>
+	<label class="check-line"><input type="checkbox" name="cleanup_stuck_api" value="1" <?=($alertConfig['cleanup_stuck_api']??true)?'checked':''?>><span>Tự dọn tiến trình Termux API bị treo mỗi 15 phút (giải phóng RAM tích tụ)</span></label>
 	<button class="btn btn-primary">Lưu cấu hình cảnh báo</button>
 </form>
 <p class="muted">
