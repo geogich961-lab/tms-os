@@ -1,4 +1,10 @@
 # Changelog
+## [17.1.16] — 2026-12-26
+
+V17.1.16: Guardian tự khởi động được kể cả khi mất quyền thực thi. Sự cố 26/12/2026: gói cập nhật giải nén trên thiết bị làm mất quyền thực thi của tms-guardian.sh, Guardian tự gọi trực tiếp chính nó nên chết ngay với Permission denied và watchdog thử khởi động lại mỗi phút đều thất bại, máy mất lớp tự sửa dịch vụ mà không ai hay biết. Nay Guardian tự gọi qua bash ở cả start và restart, không còn phụ thuộc quyền thực thi của file.
+- Guardian tự khởi động daemon qua bash thay vì thực thi trực tiếp script, hết lỗi Permission denied khi gói cập nhật làm mất quyền thực thi.
+- Lệnh restart của Guardian cũng tự gọi qua bash, watchdog khởi động lại Guardian thành công ngay cả khi file script không có quyền thực thi.
+
 ## [17.1.15] — 2026-12-15
 
 V17.1.15: Cảnh báo vận hành tự quản lý quá tải RAM. Sự cố 15/12/2026: RAM điện thoại chạm 90% và Telegram nhận 3 tin cảnh báo giống hệt nhau cùng phút. Nguyên nhân phụ: hơn chục tiến trình Termux API đo pin bị treo tích tụ từ nhiều ngày, mỗi tiến trình giữ khoảng 17 MB RAM. Nay mỗi vòng kiểm tra 15 phút, TMS OS tự dọn các tiến trình Termux API treo quá 120 giây trước khi đo (có nhật ký số tiến trình và RAM trước/sau, tắt được trong trang Thông báo), giữ khóa chống nhiều lượt kiểm tra chạy chồng gửi trùng tin, và mỗi đợt vượt ngưỡng chỉ báo đúng một lần, hồi phục báo đúng một lần (pin nguy kịch vẫn nhắc lại theo khoảng riêng). Ngưỡng RAM mặc định 85%, chỉnh được trong trang Thông báo.
