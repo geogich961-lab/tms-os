@@ -37,9 +37,80 @@ final class UnifiedSystemCoreService
 
     public function all(bool $withVersion=true): array
     {
+        // V17.1.17: cache 5 giây + một lần gọi snapshot gộp. Trước đây mỗi
+        // trang gọi script kiểm tra tuần tự 12-15 lần (installed/status/pid
+        // từng dịch vụ), đo thực tế trên Xperia tốn ~2,5 giây cho riêng
+        // trạng thái dịch vụ của Dashboard. Cache bị xóa ngay khi có thao
+        // tác start/stop/restart qua core() nên trạng thái sau thao tác
+        // không bị trễ.
+        $cached=$this->readStatusCache($withVersion);
+        if($cached!==null)return $cached;
+        $defs=$this->definitions();
+        $snapshot=$this->snapshot();
         $result=[];
-        foreach(array_keys($this->definitions()) as $id)$result[$id]=$this->service($id,$withVersion);
+        foreach($defs as $id=>$def){
+            if($snapshot===null||!isset($snapshot[$id])){
+                $result[$id]=$this->service($id,$withVersion);
+                continue;
+            }
+            $installed=$snapshot[$id]['installed'];
+            $running=$installed&&$snapshot[$id]['running'];
+            $pid=$running?$snapshot[$id]['pid']:0;
+            $metrics=$pid>0?$this->metrics($pid):['memory_mb'=>0.0,'threads'=>0,'uptime'=>'—'];
+            $version='Không xác định';
+            if($withVersion&&$installed){$r=$this->run($def['version'],4);$text=preg_replace('/\s+/',' ',trim($r['output']));if($text!=='')$version=mb_substr($text,0,100);}
+            $result[$id]=array_merge([
+                'id'=>$id,'name'=>$def['name'],'installed'=>$installed,'running'=>$running,'pid'=>$pid,
+                'version'=>$version,'log'=>$def['log'],
+            ],$metrics);
+        }
+        $this->writeStatusCache($withVersion,$result);
         return $result;
+    }
+
+    /** Một lần gọi tms-service-core.sh lấy trạng thái mọi dịch vụ. */
+    private function snapshot(): ?array
+    {
+        $r=$this->core('all','snapshot');
+        if($r['code']!==0||trim($r['output'])==='')return null;
+        $out=[];
+        foreach(preg_split('/\R/',trim($r['output']))?:[] as $line){
+            $parts=explode('|',trim($line));
+            if(count($parts)!==4)continue;
+            [$id,$installed,$running,$pid]=$parts;
+            $out[$id]=['installed'=>$installed==='1','running'=>$running==='1','pid'=>preg_match('/^\d+$/',$pid)?(int)$pid:0];
+        }
+        return $out===[]?null:$out;
+    }
+
+    private function statusCacheFile(): string
+    {
+        return $this->home.'/.tms-os/service-status-cache.json';
+    }
+
+    private function readStatusCache(bool $withVersion): ?array
+    {
+        $file=$this->statusCacheFile();
+        if(!is_file($file)||time()-(int)@filemtime($file)>5)return null;
+        $data=@json_decode((string)@file_get_contents($file),true);
+        if(!is_array($data)||($data['withVersion']??null)!==$withVersion||!is_array($data['data']??null))return null;
+        // Danh mục dịch vụ có thể đổi theo db-mode; cache thiếu/thừa mục
+        // so với definitions hiện tại thì bỏ qua, đo lại từ đầu.
+        if(array_keys($data['data'])!==array_keys($this->definitions()))return null;
+        return $data['data'];
+    }
+
+    private function writeStatusCache(bool $withVersion,array $result): void
+    {
+        $file=$this->statusCacheFile();
+        @mkdir(dirname($file),0700,true);
+        @file_put_contents($file,json_encode(['withVersion'=>$withVersion,'data'=>$result],JSON_UNESCAPED_UNICODE|JSON_PRESERVE_ZERO_FRACTION),LOCK_EX);
+        @chmod($file,0600);
+    }
+
+    private function clearStatusCache(): void
+    {
+        @unlink($this->statusCacheFile());
     }
 
     public function service(string $id,bool $withVersion=true): array
@@ -72,8 +143,10 @@ final class UnifiedSystemCoreService
     public function core(string $id,string $action): array
     {
         if(!is_file($this->coreScript))return ['code'=>127,'output'=>'Không tìm thấy Unified Service Core.','timed_out'=>false];
-        $timeout=in_array($action,['status','pid','installed'],true)?5:40;
-        return $this->run('bash '.escapeshellarg($this->coreScript).' '.escapeshellarg($id).' '.escapeshellarg($action),$timeout);
+        $timeout=in_array($action,['status','pid','installed','snapshot'],true)?5:40;
+        $result=$this->run('bash '.escapeshellarg($this->coreScript).' '.escapeshellarg($id).' '.escapeshellarg($action),$timeout);
+        if(in_array($action,['start','stop','restart'],true))$this->clearStatusCache();
+        return $result;
     }
 
     public function run(string $command,int $timeout=8): array
@@ -81,7 +154,7 @@ final class UnifiedSystemCoreService
         $process=@proc_open(['bash','-lc',$command],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
         if(!is_resource($process))return ['code'=>127,'output'=>'Không thể khởi chạy lệnh.','timed_out'=>false];
         stream_set_blocking($pipes[1],false);stream_set_blocking($pipes[2],false);$start=microtime(true);$output='';$timed=false;$exit=null;
-        while(true){$output.=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);$s=proc_get_status($process);if(!$s['running']){$exit=(int)$s['exitcode'];break;}if(microtime(true)-$start>$timeout){$timed=true;proc_terminate($process,15);usleep(200000);$s=proc_get_status($process);if($s['running'])proc_terminate($process,9);break;}usleep(100000);}
+        while(true){$output.=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);$s=proc_get_status($process);if(!$s['running']){$exit=(int)$s['exitcode'];break;}if(microtime(true)-$start>$timeout){$timed=true;proc_terminate($process,15);usleep(200000);$s=proc_get_status($process);if($s['running'])proc_terminate($process,9);break;}usleep(10000) /* V17.1.17: poll 10ms, tránh làm tròn mỗi lệnh lên ~200ms */;}
         $output.=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$closed=proc_close($process);
         return ['code'=>$exit!==null?$exit:$closed,'output'=>trim($output),'timed_out'=>$timed];
     }

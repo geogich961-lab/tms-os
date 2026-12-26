@@ -10,6 +10,17 @@ function tms_config(string $key, mixed $default = null): mixed
     return $config[$key] ?? $default;
 }
 
+/** V17.1.17: đóng session sớm để nhả khóa file session. PHP giữ khóa suốt
+ * request; các API tải ngầm (trạng thái dịch vụ, monitoring, Guardian...)
+ * không ghi session nên phải nhả khóa ngay sau khi kiểm tra đăng nhập,
+ * nếu không request chuyển trang của người dùng phải xếp hàng chờ chúng. */
+function tms_session_release(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+}
+
 function tms_h(mixed $value): string
 {
     if ($value === null) {

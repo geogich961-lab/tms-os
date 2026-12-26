@@ -140,16 +140,24 @@ final class GuardianService
 
     private function running(): bool
     {
-        $pid=$this->pid();
-        if($pid==='')return false;
-        if(function_exists('posix_kill'))return @posix_kill((int)$pid,0);
-        exec('kill -0 '.escapeshellarg($pid).' >/dev/null 2>&1',$out,$code);return $code===0;
+        return $this->pid()!=='';
     }
 
     private function pid(): string
     {
         $value=trim((string)@file_get_contents($this->state.'/guardian.pid'));
-        return preg_match('/^\d+$/',$value)?$value:'';
+        if(!preg_match('/^\d+$/',$value))return '';
+        // V17.1.17: xác minh PID trong pidfile đúng là daemon Guardian qua
+        // /proc/PID/cmdline. PID có thể đã bị tiến trình khác tái sử dụng
+        // sau khi daemon chết, khiến panel báo "đang chạy" sai và hiển thị
+        // PID của tiến trình lạ.
+        $cmdline=@file_get_contents('/proc/'.$value.'/cmdline');
+        if($cmdline!==false){
+            return str_contains(str_replace("\0",' ',$cmdline),'tms-guardian.sh daemon')?$value:'';
+        }
+        if(function_exists('posix_kill'))return @posix_kill((int)$value,0)?$value:'';
+        exec('kill -0 '.escapeshellarg($value).' >/dev/null 2>&1',$out,$code);
+        return $code===0?$value:'';
     }
 
     private function status(): array

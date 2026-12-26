@@ -22,6 +22,35 @@ if ! test -w "$ENGINE_TMPDIR" || ! test -w "$TERMUX_VAR_TMP"; then
 fi
 export TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR"
 
+# V17.1.17: PHP engine trước đây chạy với -n (không php.ini) nên KHÔNG có
+# opcache: mỗi request panel phải parse lại ~50 file PHP từ đầu. Nay sinh
+# một ini runtime tối thiểu chỉ bật opcache (giữ nguyên tính chất -n: không
+# nạp extension nào khác ngoài những gì PHP biên dịch sẵn) và dùng -c trỏ
+# vào ini đó cho cả php-fpm/php-cgi/php-http. Không tìm thấy opcache.so thì
+# ini vẫn hợp lệ và PHP chạy như cũ, chỉ là không có cache bytecode.
+PHP_RUNTIME_INI="$STATE/php-runtime.ini"
+write_php_runtime_ini(){
+  local opcache_so="" candidate
+  for candidate in "$PREFIX"/lib/php/extensions/*/opcache.so; do
+    [ -f "$candidate" ] && { opcache_so="$candidate"; break; }
+  done
+  {
+    [ -n "$opcache_so" ] && printf 'zend_extension=%s\n' "$opcache_so"
+    printf '%s\n' \
+      'opcache.enable=1' \
+      'opcache.memory_consumption=64' \
+      'opcache.interned_strings_buffer=8' \
+      'opcache.max_accelerated_files=4000' \
+      'opcache.validate_timestamps=1' \
+      'opcache.revalidate_freq=2' \
+      'opcache.save_comments=0'
+  } > "$PHP_RUNTIME_INI" 2>/dev/null || true
+  [ -f "$PHP_RUNTIME_INI" ]
+}
+php_ini_args(){
+  if write_php_runtime_ini; then printf '%s' "-c $PHP_RUNTIME_INI"; else printf '%s' '-n'; fi
+}
+
 policy(){
   local value
   value="${TMS_COMPAT_ENGINE:-$(cat "$POLICY_FILE" 2>/dev/null || true)}"
@@ -86,7 +115,7 @@ PHP_ROUTER
 }
 
 start_cgi(){
-  pkill -9 -f 'php-cgi (-n )?-b 127.0.0.1:9000' 2>/dev/null || true
+  pkill -9 -f 'php-cgi .* -b 127.0.0.1:9000' 2>/dev/null || true
   fuser -k 9000/tcp 2>/dev/null || true
   # V17.1.7 (sự cố 08/11/2026): php-cgi trần có 2 mặc định nguy hiểm trên máy
   # không có php-fpm — ở đó nó là engine DUY NHẤT chứ không phải dự phòng tạm:
@@ -104,7 +133,7 @@ start_cgi(){
   # trong môi trường phiên shell khiến PHP-CGI thoát ngay dù probe đã đạt.
   # upload/post size phải vượt kích thước TMS_OS_LATEST.zip (mặc định 2M/8M
   # khiến bước "Kiểm tra và lưu" từ chối gói cập nhật chính thức).
-  nohup env -u LD_PRELOAD TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR" PHP_INI_SCAN_DIR=/dev/null PHP_FCGI_CHILDREN="$cgi_children" PHP_FCGI_MAX_REQUESTS=0 php-cgi -n -d "sys_temp_dir=$ENGINE_TMPDIR" -d "upload_max_filesize=100M" -d "post_max_size=110M" -b 127.0.0.1:9000 >>"$LOG" 2>&1 &
+  nohup env -u LD_PRELOAD TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR" PHP_INI_SCAN_DIR=/dev/null PHP_FCGI_CHILDREN="$cgi_children" PHP_FCGI_MAX_REQUESTS=0 php-cgi $(php_ini_args) -d "sys_temp_dir=$ENGINE_TMPDIR" -d "upload_max_filesize=100M" -d "post_max_size=110M" -b 127.0.0.1:9000 >>"$LOG" 2>&1 &
   echo $! > "$PID"; cp "$PID" "$LEGACY_PID"; sleep 0.7; kill -0 "$(cat "$PID")" 2>/dev/null
 }
 start_http(){
@@ -112,7 +141,7 @@ start_http(){
   write_http_router
   pkill -9 -f 'php .* -S 127.0.0.1:9000' 2>/dev/null || true
   fuser -k 9000/tcp 2>/dev/null || true
-  nohup env -u LD_PRELOAD TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR" PHP_INI_SCAN_DIR=/dev/null php -n -d "sys_temp_dir=$ENGINE_TMPDIR" -d "upload_max_filesize=100M" -d "post_max_size=110M" -S 127.0.0.1:9000 -t "$WEB_ROOT" "$STATE/php-http-router.php" >>"$LOG" 2>&1 &
+  nohup env -u LD_PRELOAD TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR" PHP_INI_SCAN_DIR=/dev/null php $(php_ini_args) -d "sys_temp_dir=$ENGINE_TMPDIR" -d "upload_max_filesize=100M" -d "post_max_size=110M" -S 127.0.0.1:9000 -t "$WEB_ROOT" "$STATE/php-http-router.php" >>"$LOG" 2>&1 &
   echo $! > "$PID"; sleep 0.8; kill -0 "$(cat "$PID")" 2>/dev/null
 }
 start_fpm(){
@@ -124,9 +153,12 @@ error_log = $LOG
 [www]
 listen = 127.0.0.1:9000
 pm = static
-pm.max_children = 2
+; V17.1.17: 2 worker khiến bấm chuyển trang lúc trang cũ còn tải ngầm là
+; phải xếp hàng chờ (đo thực tế 3-4 giây). 4 worker khớp php-cgi dự phòng;
+; worker nhàn rỗi dùng chung trang nhớ qua fork nên tốn RAM không đáng kể.
+pm.max_children = 4
 ; V17.1.0-beta.5: worker chạy quá 300 request thì tái chế, request treo quá
-; 120 giây thì bị cắt — tránh ca cả 2 worker kẹt vĩnh viễn làm panel 502/504
+; 120 giây thì bị cắt — tránh ca mọi worker kẹt vĩnh viễn làm panel 502/504
 ; dù tiến trình PHP vẫn "còn sống" (sự cố 07/11/2026).
 pm.max_requests = 300
 request_terminate_timeout = 120s
@@ -136,7 +168,7 @@ php_admin_value[post_max_size] = 110M
 CFG
   rm -f "$PREFIX/var/run/php-fpm.pid" "$PREFIX/var/run/php-fpm.sock"
   env -u LD_PRELOAD TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR" PHP_INI_SCAN_DIR=/dev/null \
-    php-fpm -n -F -y "$cfg" >>"$LOG" 2>&1 &
+    php-fpm $(php_ini_args) -F -y "$cfg" >>"$LOG" 2>&1 &
   echo $! > "$PID"
   sleep 0.8
   kill -0 "$(cat "$PID")" 2>/dev/null
@@ -159,7 +191,7 @@ stop_inner(){
   wait_dead 'php-fpm: master process'
   pgrep -f 'php-fpm: master process' >/dev/null 2>&1 && pkill -KILL -f 'php-fpm: master process' 2>/dev/null || true
   [ -f "$PID" ] && kill -9 "$(cat "$PID" 2>/dev/null)" 2>/dev/null || true
-  pkill -9 -f 'php-cgi (-n )?-b 127.0.0.1:9000' 2>/dev/null || true
+  pkill -9 -f 'php-cgi .* -b 127.0.0.1:9000' 2>/dev/null || true
   pkill -9 -f 'php .* -S 127.0.0.1:9000' 2>/dev/null || true
   fuser -k 9000/tcp 2>/dev/null || true
   rm -f "$PID" "$LEGACY_PID" "$PREFIX/var/run/php-fpm.pid" "$PREFIX/var/run/php-fpm.sock"
