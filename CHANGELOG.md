@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.19] — 2026-12-26
+
+V17.1.19: Hai sửa quan trọng sau sự cố 26/12/2026. (1) Không bao giờ tắt nhầm tiến trình: khi dừng PHP Engine, hệ thống chỉ tắt tiến trình đã xác minh đúng PHP qua cmdline, không còn giết mù theo PID ghi trong file cũ vốn có thể đã bị cấp lại cho ứng dụng khác. (2) Cập nhật trực tiếp luôn dùng được kể cả khi mạng chặn GitHub: Update Center tự chuyển sang kênh CDN dự phòng (jsDelivr/statically) để kiểm tra và tải gói, vẫn bắt buộc khớp checksum SHA-256 như kênh chính; quy trình phát hành tự đẩy gói lên kênh gương mỗi bản.
+- Dừng/khởi động lại PHP Engine chỉ tắt tiến trình đã xác minh đúng PHP qua cmdline, không giết mù theo PID cũ trong pidfile.
+- Kênh cập nhật dự phòng qua CDN jsDelivr/statically khi mạng chặn GitHub: kiểm tra bản mới và tải gói trực tiếp trong panel, checksum SHA-256 vẫn bắt buộc.
+- Quy trình phát hành tự đẩy gói cập nhật lên nhánh gương update-mirror cho CDN phân phối.
+
 ## [17.1.18] — 2026-12-26
 
 V17.1.18: Sửa nhận diện PID nguy hiểm phát hiện khi nghiệm thu V17.1.17 trên Xperia. Cách tra PID PHP Engine theo cổng bằng fuser trên Android trả về danh sách PID không liên quan, khiến panel báo PID PHP Engine là PID của ứng dụng khác và nút restart/stop không an toàn; nay chỉ nhận diện tiến trình PHP thật qua cmdline và bỏ mọi lệnh tắt tiến trình theo cổng. Guardian tự lành khi file PID bị cũ: hệ thống quét tìm daemon thật và ghi lại đúng PID thay vì báo dừng sai khiến watchdog thử khởi động lại mỗi phút; trang Guardian hiển thị PID cập nhật theo thời gian thực. Sau cập nhật có thể khởi động lại PHP Engine an toàn để kích hoạt opcache của V17.1.17.
