@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.18] — 2026-12-26
+
+V17.1.18: Sửa nhận diện PID nguy hiểm phát hiện khi nghiệm thu V17.1.17 trên Xperia. Cách tra PID PHP Engine theo cổng bằng fuser trên Android trả về danh sách PID không liên quan, khiến panel báo PID PHP Engine là PID của ứng dụng khác và nút restart/stop không an toàn; nay chỉ nhận diện tiến trình PHP thật qua cmdline và bỏ mọi lệnh tắt tiến trình theo cổng. Guardian tự lành khi file PID bị cũ: hệ thống quét tìm daemon thật và ghi lại đúng PID thay vì báo dừng sai khiến watchdog thử khởi động lại mỗi phút; trang Guardian hiển thị PID cập nhật theo thời gian thực. Sau cập nhật có thể khởi động lại PHP Engine an toàn để kích hoạt opcache của V17.1.17.
+- Nhận diện PID PHP Engine qua cmdline tiến trình PHP thật, bỏ tra cứu theo cổng bằng fuser vốn chọn nhầm PID ứng dụng khác trên Android.
+- Bỏ mọi lệnh tắt tiến trình theo cổng trong script khởi động/khôi phục/PHP engine để không bao giờ tắt nhầm tiến trình lạ.
+- Guardian tự lành file PID cũ bằng cách quét daemon thật; watchdog và panel không còn báo dừng sai; PID hiển thị cập nhật theo thời gian thực.
+
 ## [17.1.17] — 2026-12-26
 
 V17.1.17: Panel chuyển trang nhanh hơn rõ rệt. Đo thực tế trên Xperia XZ Premium: riêng việc lấy trạng thái dịch vụ cho Dashboard tốn 2,48 giây vì panel gọi script kiểm tra tuần tự 12-15 lần mỗi trang, vòng chờ tiến trình poll mỗi 100ms, PHP chạy không opcache nên parse lại khoảng 50 file mỗi request và chỉ có 2 worker PHP. Nay trạng thái dịch vụ lấy trong một lần gọi kèm cache 5 giây, vòng chờ rút xuống 10ms, PHP engine bật opcache, tăng lên 4 worker, API tải ngầm nhả khóa phiên sớm. Kèm theo: cập nhật xong tự khởi động lại Guardian ngay để chạy bản mới, panel hiển thị PID Guardian thật. Lưu ý: opcache và số worker áp dụng từ lần khởi động lại PHP Engine kế tiếp.
