@@ -116,7 +116,8 @@ PHP_ROUTER
 
 start_cgi(){
   pkill -9 -f 'php-cgi .* -b 127.0.0.1:9000' 2>/dev/null || true
-  fuser -k 9000/tcp 2>/dev/null || true
+  # V17.1.18: không dùng fuser -k theo cổng — trên Android nó giết cả
+  # tiến trình không liên quan; các pkill theo cmdline ở trên đã đủ.
   # V17.1.7 (sự cố 08/11/2026): php-cgi trần có 2 mặc định nguy hiểm trên máy
   # không có php-fpm — ở đó nó là engine DUY NHẤT chứ không phải dự phòng tạm:
   # (1) PHP_FCGI_MAX_REQUESTS mặc định 500: đủ 500 request là php-cgi tự
@@ -140,7 +141,8 @@ start_http(){
   [ -d "$WEB_ROOT" ] || { echo "[ERROR] Web root không tồn tại: $WEB_ROOT" >&2; return 1; }
   write_http_router
   pkill -9 -f 'php .* -S 127.0.0.1:9000' 2>/dev/null || true
-  fuser -k 9000/tcp 2>/dev/null || true
+  # V17.1.18: không dùng fuser -k theo cổng — trên Android nó giết cả
+  # tiến trình không liên quan; các pkill theo cmdline ở trên đã đủ.
   nohup env -u LD_PRELOAD TMPDIR="$ENGINE_TMPDIR" TMP="$ENGINE_TMPDIR" TEMP="$ENGINE_TMPDIR" PHP_INI_SCAN_DIR=/dev/null php $(php_ini_args) -d "sys_temp_dir=$ENGINE_TMPDIR" -d "upload_max_filesize=100M" -d "post_max_size=110M" -S 127.0.0.1:9000 -t "$WEB_ROOT" "$STATE/php-http-router.php" >>"$LOG" 2>&1 &
   echo $! > "$PID"; sleep 0.8; kill -0 "$(cat "$PID")" 2>/dev/null
 }
@@ -193,7 +195,8 @@ stop_inner(){
   [ -f "$PID" ] && kill -9 "$(cat "$PID" 2>/dev/null)" 2>/dev/null || true
   pkill -9 -f 'php-cgi .* -b 127.0.0.1:9000' 2>/dev/null || true
   pkill -9 -f 'php .* -S 127.0.0.1:9000' 2>/dev/null || true
-  fuser -k 9000/tcp 2>/dev/null || true
+  # V17.1.18: không dùng fuser -k theo cổng — trên Android nó giết cả
+  # tiến trình không liên quan; các pkill theo cmdline ở trên đã đủ.
   rm -f "$PID" "$LEGACY_PID" "$PREFIX/var/run/php-fpm.pid" "$PREFIX/var/run/php-fpm.sock"
 }
 restart_inner(){ stop_inner; sleep 0.5; start_inner; }

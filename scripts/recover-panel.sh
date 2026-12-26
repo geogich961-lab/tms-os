@@ -13,9 +13,9 @@ fi
 echo '[1/3] Đang dừng tiến trình web cũ của TMS OS...'
 pkill -9 -f '[n]ginx' 2>/dev/null || true
 pkill -9 -f '[p]hp-cgi' 2>/dev/null || true
-for port in 80 8081 8082 8888 9000; do
-  fuser -k "${port}/tcp" 2>/dev/null || true
-done
+# V17.1.18: không dùng fuser -k theo cổng — trên Android/Termux nó
+# trả/giết cả tiến trình không liên quan (sự cố 26/12/2026). Chỉ dọn
+# tiến trình TMS qua pkill theo cmdline ở trên.
 sleep 1
 
 echo '[2/3] Đang khởi động lại TMS OS...'

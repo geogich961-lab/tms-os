@@ -21,14 +21,14 @@ wait_until(){
 }
 
 # PHP-CGI của UCI chạy với -n/-d trước -b; không so khớp dạng "php-cgi -b"
-# vì Service Manager sẽ báo dừng sai dù engine đang lắng nghe. Cổng 9000 là
-# điểm giao tiếp duy nhất của PHP engine TMS và bao phủ cả FPM/CGI/php-http.
+# vì Service Manager sẽ báo dừng sai dù engine đang lắng nghe.
+# V17.1.18: TUYỆT ĐỐI không dùng fuser để tra PID theo cổng. Trên
+# Android/Termux, `fuser 9000/tcp` trả về danh sách dài các PID không
+# liên quan (sự cố 26/12/2026: gồm cả tiến trình node của ứng dụng khác
+# và nginx worker), khiến panel báo PID PHP Engine là PID của ứng dụng
+# lạ và nút restart/stop trở nên nguy hiểm. Chỉ nhận diện tiến trình PHP
+# thật qua cmdline của php-fpm master/php-cgi/php-http.
 php_pid(){
-  local pid
-  if have fuser; then
-    pid="$(fuser 9000/tcp 2>/dev/null | awk '{for (i=NF; i>=1; i--) if ($i ~ /^[0-9]+$/) { print $i; exit }}')"
-    [ -n "$pid" ] && { printf '%s\n' "$pid"; return 0; }
-  fi
   first_pid -f 'php-fpm: master process|php-cgi .* -b 127\.0\.0\.1:9000|php .* -S 127\.0\.0\.1:9000'
 }
 nginx_pid(){ first_pid -f 'nginx: master process'; }
