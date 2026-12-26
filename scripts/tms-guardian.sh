@@ -181,9 +181,17 @@ daemon(){
   # không daemon con (php-fpm/nginx/cloudflared) kế thừa fd và giữ flock
   # của Guardian vĩnh viễn sau khi Guardian chết -> không thể chạy lại.
   if command -v flock >/dev/null 2>&1; then exec 9>"$LOCKFILE"; flock -n 9 || exit 0; fi
-  echo $$ > "$PIDFILE"; trap 'rm -f "$PIDFILE"' EXIT INT TERM
+  echo $$ > "$PIDFILE"
+  # sleep chạy nền + wait để trap TERM chạy ngay: nếu sleep ở foreground,
+  # bash hoãn trap tới khi sleep hết chu kỳ (30s), stop/restart tưởng daemon
+  # đã chết trong khi nó vẫn giữ flock, daemon mới sinh ra chết ngay vì
+  # không lấy được khóa và pidfile trỏ vào PID đã chết.
+  trap 'rm -f "$PIDFILE"; exit 0' INT TERM
+  trap 'rm -f "$PIDFILE"' EXIT
   event info guardian start "TMS Guardian bắt đầu, chu kỳ ${INTERVAL}s." 1
-  while :; do check_once; sleep "$INTERVAL"; done
+  # sleep phải đóng fd 9, nếu không nó kế thừa flock và giữ khóa thêm
+  # trọn chu kỳ sau khi daemon đã thoát, daemon mới vẫn không lấy được khóa.
+  while :; do check_once; sleep "$INTERVAL" 9>&- & wait $!; done
 }
 # V17.1.0-beta.4: kiểm tra daemon thật qua /proc/PID/cmdline thay vì chỉ
 # kill -0, vì PID có thể đã được tái sử dụng bởi tiến trình khác sau khi
@@ -205,11 +213,15 @@ case "${1:-status}" in
     [ "${ENABLED:-1}" = 1 ] || exit 0
     if guardian_daemon_running; then exit 0; fi
     rm -f "$PIDFILE"
-    nohup "$0" daemon >>"$LOGDIR/guardian.log" 2>&1 & echo $! > "$PIDFILE";;
+    # Gọi qua bash thay vì thực thi trực tiếp "$0": gói cập nhật giải nén
+    # trên thiết bị có thể làm mất quyền thực thi của script, khi đó nohup
+    # "$0" chết ngay với Permission denied và Guardian không bao giờ chạy
+    # (sự cố 26/12/2026, watchdog thử khởi động lại mỗi phút đều thất bại).
+    nohup bash "$0" daemon >>"$LOGDIR/guardian.log" 2>&1 & echo $! > "$PIDFILE";;
   stop)
     [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null || true
     pkill -f '/scripts/tms-guardian.sh daemon' 2>/dev/null || true; rm -f "$PIDFILE";;
-  restart) "$0" stop; sleep 0.5; "$0" start;;
+  restart) bash "$0" stop; sleep 0.5; bash "$0" start;;
   status) guardian_daemon_running;;
   *) exit 2;;
 esac
