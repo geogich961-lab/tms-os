@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.16","build":"20261226-v17.1.16","channel":"stable","version_visible_to_user":true,
-  "released_at":"2026-12-26","name":"TMS OS V17.1.16","version":"17.1.16",
-  "notes":"V17.1.16: Guardian tự khởi động được kể cả khi mất quyền thực thi. Sự cố 26/12/2026: gói cập nhật giải nén trên thiết bị làm mất quyền thực thi của tms-guardian.sh, Guardian tự gọi trực tiếp chính nó nên chết ngay với Permission denied và watchdog thử khởi động lại mỗi phút đều thất bại, máy mất lớp tự sửa dịch vụ mà không ai hay biết. Nay Guardian tự gọi qua bash ở cả start và restart, không còn phụ thuộc quyền thực thi của file.",
-  "features":["Guardian tự khởi động daemon qua bash thay vì thực thi trực tiếp script, hết lỗi Permission denied khi gói cập nhật làm mất quyền thực thi.", "Lệnh restart của Guardian cũng tự gọi qua bash, watchdog khởi động lại Guardian thành công ngay cả khi file script không có quyền thực thi."],
-  "checksum_sha256":"a75aefbbab0192fa677d48d692b6ec8c1946260d055d0d19473bad9d47400bca","build_date":"2026-12-26","version_display":"TMS OS V17.1.16",
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.17","build":"20261226-v17.1.17","channel":"stable","version_visible_to_user":true,
+  "released_at":"2026-12-26","name":"TMS OS V17.1.17","version":"17.1.17",
+  "notes":"V17.1.17: Panel chuyển trang nhanh hơn rõ rệt. Đo thực tế trên Xperia XZ Premium: riêng việc lấy trạng thái dịch vụ cho Dashboard tốn 2,48 giây vì panel gọi script kiểm tra tuần tự 12-15 lần mỗi trang, vòng chờ tiến trình poll mỗi 100ms, PHP chạy không opcache nên parse lại khoảng 50 file mỗi request và chỉ có 2 worker PHP. Nay trạng thái dịch vụ lấy trong một lần gọi kèm cache 5 giây, vòng chờ rút xuống 10ms, PHP engine bật opcache, tăng lên 4 worker, API tải ngầm nhả khóa phiên sớm. Kèm theo: cập nhật xong tự khởi động lại Guardian ngay để chạy bản mới, panel hiển thị PID Guardian thật. Lưu ý: opcache và số worker áp dụng từ lần khởi động lại PHP Engine kế tiếp.",
+  "features":["Trạng thái dịch vụ lấy trong một lần gọi snapshot kèm cache 5 giây thay vì 12-15 lần gọi script tuần tự mỗi trang.", "Vòng chờ tiến trình rút từ 100ms xuống 10ms; PHP engine bật opcache và tăng php-fpm từ 2 lên 4 worker; API tải ngầm nhả khóa phiên sớm để không chặn thao tác chuyển trang.", "Cập nhật xong tự khởi động lại Guardian ngay để chạy bản mới; panel xác minh và hiển thị đúng PID daemon Guardian."],
+  "checksum_sha256":"49f76111c51454746fb267fe1a0ad5beb633d0cd015398d052bb5a422cfe2ab9","build_date":"2026-12-26","version_display":"TMS OS V17.1.17",
   "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-26"
 }

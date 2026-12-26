@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.17] — 2026-12-26
+
+V17.1.17: Panel chuyển trang nhanh hơn rõ rệt. Đo thực tế trên Xperia XZ Premium: riêng việc lấy trạng thái dịch vụ cho Dashboard tốn 2,48 giây vì panel gọi script kiểm tra tuần tự 12-15 lần mỗi trang, vòng chờ tiến trình poll mỗi 100ms, PHP chạy không opcache nên parse lại khoảng 50 file mỗi request và chỉ có 2 worker PHP. Nay trạng thái dịch vụ lấy trong một lần gọi kèm cache 5 giây, vòng chờ rút xuống 10ms, PHP engine bật opcache, tăng lên 4 worker, API tải ngầm nhả khóa phiên sớm. Kèm theo: cập nhật xong tự khởi động lại Guardian ngay để chạy bản mới, panel hiển thị PID Guardian thật. Lưu ý: opcache và số worker áp dụng từ lần khởi động lại PHP Engine kế tiếp.
+- Trạng thái dịch vụ lấy trong một lần gọi snapshot kèm cache 5 giây thay vì 12-15 lần gọi script tuần tự mỗi trang.
+- Vòng chờ tiến trình rút từ 100ms xuống 10ms; PHP engine bật opcache và tăng php-fpm từ 2 lên 4 worker; API tải ngầm nhả khóa phiên sớm để không chặn thao tác chuyển trang.
+- Cập nhật xong tự khởi động lại Guardian ngay để chạy bản mới; panel xác minh và hiển thị đúng PID daemon Guardian.
+
 ## [17.1.16] — 2026-12-26
 
 V17.1.16: Guardian tự khởi động được kể cả khi mất quyền thực thi. Sự cố 26/12/2026: gói cập nhật giải nén trên thiết bị làm mất quyền thực thi của tms-guardian.sh, Guardian tự gọi trực tiếp chính nó nên chết ngay với Permission denied và watchdog thử khởi động lại mỗi phút đều thất bại, máy mất lớp tự sửa dịch vụ mà không ai hay biết. Nay Guardian tự gọi qua bash ở cả start và restart, không còn phụ thuộc quyền thực thi của file.
