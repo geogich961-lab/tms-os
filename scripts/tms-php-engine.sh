@@ -186,13 +186,26 @@ start_inner(){
   fi
   start_cgi
 }
+# V17.1.19 (sự cố 26/12/2026): PID trong pidfile có thể đã cũ và bị hệ
+# thống cấp lại cho tiến trình khác (server game) — chỉ giết khi cmdline
+# xác minh đúng PHP Engine của TMS-OS, tuyệt đối không giết mù theo pidfile.
+pidfile_engine_pid(){
+  local p cmd
+  p="$(cat "$PID" 2>/dev/null || true)"
+  case "$p" in ''|*[!0-9]*) return 0 ;; esac
+  [ -r "/proc/$p/cmdline" ] || return 0
+  cmd="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
+  case "$cmd" in
+    *'php-fpm: master process'*|*'php-cgi'*'-b 127.0.0.1:9000'*|*'php'*'-S 127.0.0.1:9000'*) printf '%s' "$p" ;;
+  esac
+}
 stop_inner(){
   local p
   p="$(master_pid)"; [ -n "$p" ] && kill -TERM "$p" 2>/dev/null || true
-  [ -f "$PID" ] && kill -TERM "$(cat "$PID" 2>/dev/null)" 2>/dev/null || true
+  p="$(pidfile_engine_pid)"; [ -n "$p" ] && kill -TERM "$p" 2>/dev/null || true
   wait_dead 'php-fpm: master process'
   pgrep -f 'php-fpm: master process' >/dev/null 2>&1 && pkill -KILL -f 'php-fpm: master process' 2>/dev/null || true
-  [ -f "$PID" ] && kill -9 "$(cat "$PID" 2>/dev/null)" 2>/dev/null || true
+  p="$(pidfile_engine_pid)"; [ -n "$p" ] && kill -9 "$p" 2>/dev/null || true
   pkill -9 -f 'php-cgi .* -b 127.0.0.1:9000' 2>/dev/null || true
   pkill -9 -f 'php .* -S 127.0.0.1:9000' 2>/dev/null || true
   # V17.1.18: không dùng fuser -k theo cổng — trên Android nó giết cả

@@ -307,6 +307,17 @@ final class UpdateService
             }
         }
         if ($data === null) {
+            // V17.1.19: một số mạng chặn toàn bộ dải IP GitHub (đo thực tế
+            // 26/12/2026: api/github/raw/codeload/objects/github.io đều
+            // không kết nối được) trong khi CDN jsDelivr/statically vẫn vào
+            // được. Kênh gương: nhánh update-mirror chứa RELEASE.json +
+            // gói ZIP theo thư mục phiên bản, quy trình phát hành tự đẩy.
+            $mirror = $this->latestReleaseFromCdnMirror();
+            if ($mirror !== null) {
+                return $mirror;
+            }
+        }
+        if ($data === null) {
             $errors = [
                 'api.github.com' => $apiResult['error'] !== '' ? $apiResult['error'] : 'phản hồi không hợp lệ',
                 'github.com (metadata)' => isset($metadataResult) && $metadataResult['error'] !== '' ? $metadataResult['error'] : 'phản hồi không hợp lệ',
@@ -346,6 +357,69 @@ final class UpdateService
             'manifest_api_url' => $manifestApiUrl,
             'notes' => (string)($data['body'] ?? ''),
             'published_at' => (string)($data['published_at'] ?? ''),
+        ];
+    }
+
+    /**
+     * V17.1.19: URL gói/thông tin bản phát hành trên CDN gương (nhánh
+     * update-mirror). Thứ tự fastly -> cdn -> statically theo đo thực tế
+     * trên thiết bị; checksum SHA-256 vẫn bắt buộc khớp như kênh GitHub.
+     */
+    private function cdnMirrorUrls(string $version, string $file): array
+    {
+        $version = ltrim(trim($version), 'vV');
+        if (!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+$/', $version)) {
+            return [];
+        }
+        $path = 'v' . $version . '/' . $file;
+        return [
+            'https://fastly.jsdelivr.net/gh/geogich961-lab/tms-os@update-mirror/' . $path,
+            'https://cdn.jsdelivr.net/gh/geogich961-lab/tms-os@update-mirror/' . $path,
+            'https://cdn.statically.io/gh/geogich961-lab/tms-os/update-mirror/' . $path,
+        ];
+    }
+
+    /**
+     * V17.1.19: tìm bản mới nhất qua CDN khi GitHub không kết nối được.
+     * data.jsdelivr phân giải nhánh update-mirror thành commit bất biến,
+     * rồi đọc RELEASE.json tại commit đó (tránh cache nhánh cũ).
+     */
+    private function latestReleaseFromCdnMirror(): ?array
+    {
+        $resolved = $this->httpGetDetailed(
+            'https://data.jsdelivr.com/v1/packages/gh/geogich961-lab/tms-os/resolved?branch=update-mirror',
+            20,
+            'TMS-OS-Updater/1.5'
+        );
+        $info = json_decode($resolved['body'], true);
+        $commit = is_array($info) ? (string)($info['version'] ?? '') : '';
+        if (!preg_match('/^[a-f0-9]{7,40}$/', $commit)) {
+            return null;
+        }
+        $metadataUrls = [
+            'https://fastly.jsdelivr.net/gh/geogich961-lab/tms-os@' . $commit . '/RELEASE.json',
+            'https://cdn.jsdelivr.net/gh/geogich961-lab/tms-os@' . $commit . '/RELEASE.json',
+            'https://cdn.statically.io/gh/geogich961-lab/tms-os/' . $commit . '/RELEASE.json',
+        ];
+        $metadata = json_decode($this->httpGetWithFallback($metadataUrls, 20, 'TMS-OS-Updater/1.5')['body'], true);
+        if (!is_array($metadata) || empty($metadata['version'])) {
+            return null;
+        }
+        $version = ltrim((string)$metadata['version'], 'vV');
+        $zipUrls = $this->cdnMirrorUrls($version, 'TMS_OS_LATEST.zip');
+        if ($zipUrls === []) {
+            return null;
+        }
+        return [
+            'version' => $version,
+            'tag' => 'v' . $version,
+            'zip_url' => $zipUrls[0],
+            'zip_name' => 'TMS_OS_LATEST.zip',
+            'zip_api_url' => $zipUrls[1] ?? '',
+            'manifest_api_url' => '',
+            'notes' => (string)($metadata['notes'] ?? ''),
+            'published_at' => (string)($metadata['released_at'] ?? ''),
+            'source' => 'cdn-mirror',
         ];
     }
 
@@ -472,7 +546,11 @@ final class UpdateService
         // V17.1.9: đường tải chính qua github.com từng 504 diện rộng (08/11/2026)
         // trong khi api.github.com vẫn thông — tự chuyển sang đường API asset
         // (api.github.com/repos/.../releases/assets/<id>) khi đường chính lỗi.
-        $download = $this->httpGetWithFallback([$zipUrl, (string)($release['zip_api_url'] ?? '')], 90, 'TMS-OS-Updater/1.5');
+        $version = ltrim((string)($release['version'] ?? ''), 'vV');
+        $download = $this->httpGetWithFallback(array_merge(
+            [$zipUrl, (string)($release['zip_api_url'] ?? '')],
+            $this->cdnMirrorUrls($version, 'TMS_OS_LATEST.zip')
+        ), 90, 'TMS-OS-Updater/1.5');
         $content = $download['body'];
         $bytes = $content === '' ? false : @file_put_contents($tmp, $content);
         unset($content);
@@ -484,7 +562,10 @@ final class UpdateService
         $this->validateZip($tmp);
 
         $releaseJsonUrl = str_replace('TMS_OS_LATEST.zip', 'RELEASE.json', $zipUrl);
-        $expectedHash = $this->fetchExpectedHash([$releaseJsonUrl, (string)($release['manifest_api_url'] ?? '')]);
+        $expectedHash = $this->fetchExpectedHash(array_merge(
+            [$releaseJsonUrl, (string)($release['manifest_api_url'] ?? '')],
+            $this->cdnMirrorUrls($version, 'RELEASE.json')
+        ));
         $actualHash = hash_file('sha256', $tmp);
         if ($expectedHash === '' || !hash_equals(strtolower($expectedHash), strtolower($actualHash))) {
             @unlink($tmp);
