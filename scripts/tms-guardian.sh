@@ -197,13 +197,30 @@ daemon(){
 # kill -0, vì PID có thể đã được tái sử dụng bởi tiến trình khác sau khi
 # daemon chết (pidfile stale) — lỗi này từng khiến Guardian không khởi động
 # lại được dù không còn daemon nào chạy.
+# V17.1.18: quét /proc tìm daemon Guardian thật. Pidfile có thể chứa PID
+# cũ đã chết (mỗi lần start thất bại đều ghi đè $! của tiến trình con chết
+# ngay vì flock), khi đó panel/watchdog tưởng Guardian đã dừng và thử khởi
+# động lại mỗi phút trong khi daemon thật vẫn chạy (sự cố 26/12/2026).
+scan_daemon_pid(){
+  local d cmdline
+  for d in /proc/[0-9]*; do
+    [ "$d" = "/proc/$$" ] && continue
+    cmdline="$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null || true)"
+    case "$cmdline" in *"tms-guardian.sh daemon"*) printf '%s\n' "${d#/proc/}"; return 0 ;; esac
+  done
+  return 1
+}
 guardian_daemon_running(){
   local pid cmdline
   pid="$(cat "$PIDFILE" 2>/dev/null || true)"
-  [ -n "$pid" ] || return 1
-  [ -d "/proc/$pid" ] || return 1
-  cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
-  case "$cmdline" in *"tms-guardian.sh daemon"*) return 0 ;; esac
+  if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
+    cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+    case "$cmdline" in *"tms-guardian.sh daemon"*) return 0 ;; esac
+  fi
+  # Pidfile cũ/hỏng nhưng daemon thật vẫn sống: ghi lại PID đúng (tự lành)
+  # thay vì báo dừng sai.
+  pid="$(scan_daemon_pid || true)"
+  if [ -n "$pid" ]; then printf '%s\n' "$pid" > "$PIDFILE" 2>/dev/null || true; return 0; fi
   return 1
 }
 case "${1:-status}" in
@@ -219,8 +236,17 @@ case "${1:-status}" in
     # (sự cố 26/12/2026, watchdog thử khởi động lại mỗi phút đều thất bại).
     nohup bash "$0" daemon >>"$LOGDIR/guardian.log" 2>&1 & echo $! > "$PIDFILE";;
   stop)
-    [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null || true
-    pkill -f '/scripts/tms-guardian.sh daemon' 2>/dev/null || true; rm -f "$PIDFILE";;
+    # Chỉ tắt đúng daemon đã xác minh qua cmdline (quét /proc), không tin
+    # pidfile mù quáng và không phụ thuộc pkill. Daemon bản cũ có thể hoãn
+    # trap TERM hết chu kỳ sleep nên chờ ngắn rồi mới KILL đúng PID đó.
+    stop_pid="$(scan_daemon_pid || true)"
+    if [ -n "$stop_pid" ]; then
+      kill -TERM "$stop_pid" 2>/dev/null || true
+      stop_i=0
+      while [ "$stop_i" -lt 5 ] && [ -d "/proc/$stop_pid" ]; do sleep 1; stop_i=$((stop_i+1)); done
+      [ -d "/proc/$stop_pid" ] && kill -KILL "$stop_pid" 2>/dev/null || true
+    fi
+    rm -f "$PIDFILE";;
   restart) bash "$0" stop; sleep 0.5; bash "$0" start;;
   status) guardian_daemon_running;;
   *) exit 2;;

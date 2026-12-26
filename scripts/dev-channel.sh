@@ -47,9 +47,7 @@ restart_tms() {
   # gọi start-tms. Điều này tránh trạng thái "Address already in use" khi swap code.
   pkill -9 -f '[n]ginx' 2>/dev/null || true
   pkill -9 -f '[p]hp-cgi' 2>/dev/null || true
-  for port in 80 8081 8082 8888 9000; do
-    fuser -k "${port}/tcp" 2>/dev/null || true
-  done
+  # V17.1.18: không fuser -k theo cổng (giết nhầm tiến trình lạ trên Android).
   sleep 1
   bash "$ROOT/scripts/start-tms.sh"
   for _ in 1 2 3 4 5 6 7 8 9 10; do

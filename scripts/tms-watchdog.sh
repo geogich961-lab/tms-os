@@ -135,10 +135,21 @@ proc_has(){ # proc_has <pid> <pattern>
   return 1
 }
 guardian_running(){
-  local pid
+  local pid d cmdline
   pid="$(cat "$STATE/guardian.pid" 2>/dev/null || true)"
-  proc_has "$pid" "tms-guardian.sh daemon" || return 1
-  return 0
+  if proc_has "$pid" "tms-guardian.sh daemon"; then return 0; fi
+  # V17.1.18: pidfile có thể chứa PID cũ đã chết trong khi daemon thật vẫn
+  # chạy; quét /proc và ghi lại PID đúng thay vì khởi động thêm mỗi phút
+  # (sự cố 26/12/2026).
+  for d in /proc/[0-9]*; do
+    cmdline="$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null || true)"
+    case "$cmdline" in
+      *"tms-guardian.sh daemon"*)
+        printf '%s\n' "${d#/proc/}" > "$STATE/guardian.pid" 2>/dev/null || true
+        return 0 ;;
+    esac
+  done
+  return 1
 }
 cloudflared_running(){
   local pid cmdline d

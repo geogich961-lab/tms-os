@@ -146,18 +146,28 @@ final class GuardianService
     private function pid(): string
     {
         $value=trim((string)@file_get_contents($this->state.'/guardian.pid'));
-        if(!preg_match('/^\d+$/',$value))return '';
+        if(!preg_match('/^\d+$/',$value))$value='0';
         // V17.1.17: xác minh PID trong pidfile đúng là daemon Guardian qua
         // /proc/PID/cmdline. PID có thể đã bị tiến trình khác tái sử dụng
         // sau khi daemon chết, khiến panel báo "đang chạy" sai và hiển thị
         // PID của tiến trình lạ.
         $cmdline=@file_get_contents('/proc/'.$value.'/cmdline');
-        if($cmdline!==false){
-            return str_contains(str_replace("\0",' ',$cmdline),'tms-guardian.sh daemon')?$value:'';
+        if($cmdline!==false && str_contains(str_replace("\0",' ',$cmdline),'tms-guardian.sh daemon')){
+            return $value;
         }
-        if(function_exists('posix_kill'))return @posix_kill((int)$value,0)?$value:'';
-        exec('kill -0 '.escapeshellarg($value).' >/dev/null 2>&1',$out,$code);
-        return $code===0?$value:'';
+        // V17.1.18: pidfile có thể chứa PID cũ đã chết trong khi daemon
+        // thật vẫn chạy (sự cố 26/12/2026: panel báo Guardian đã dừng,
+        // watchdog thử khởi động lại mỗi phút). Quét /proc tìm daemon thật
+        // và ghi lại pidfile đúng thay vì báo dừng sai.
+        foreach(glob('/proc/[0-9]*')?:[] as $dir){
+            $line=@file_get_contents($dir.'/cmdline');
+            if($line!==false && str_contains(str_replace("\0",' ',$line),'tms-guardian.sh daemon')){
+                $found=basename($dir);
+                @file_put_contents($this->state.'/guardian.pid',$found."\n",LOCK_EX);
+                return $found;
+            }
+        }
+        return '';
     }
 
     private function status(): array
