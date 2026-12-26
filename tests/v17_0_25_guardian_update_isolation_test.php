@@ -19,5 +19,15 @@ expectV17025(str_contains($guardian, 'sleep 2'), 'Guardian cần debounce lỗi 
 expectV17025(str_contains($guardian, 'tms-php-engine.sh" restart'), 'Guardian vẫn phải tự phục hồi PHP khi lỗi thật kéo dài.');
 expectV17025(!str_contains($guardian, 'nginx -s reload'), 'Repair PHP tự động không được reload Nginx.');
 expectV17025(str_contains($guardian, 'Nginx/Tunnel không bị restart'), 'Thiếu contract cô lập Nginx/Tunnel.');
+// Hồi quy sự cố 26/12/2026: gói cập nhật giải nén làm mất quyền thực thi,
+// Guardian tự gọi trực tiếp "$0" nên nohup chết Permission denied, watchdog
+// thử khởi động lại mỗi phút đều thất bại. Mọi lần tự gọi phải qua bash.
+expectV17025(str_contains($guardian, 'nohup bash "$0" daemon'), 'Guardian phải tự khởi động daemon qua bash, không phụ thuộc quyền thực thi.');
+expectV17025(str_contains($guardian, 'bash "$0" stop') && str_contains($guardian, 'bash "$0" start'), 'Guardian restart phải tự gọi qua bash.');
+expectV17025(!str_contains($guardian, 'nohup "$0"'), 'Guardian không được thực thi trực tiếp "$0" khi start.');
+expectV17025(!str_contains($guardian, 'restart) "$0"'), 'Guardian không được thực thi trực tiếp "$0" khi restart.');
+// Kèm theo: daemon phải chết ngay khi nhận TERM lúc đang sleep, nếu không
+// restart sinh daemon mới chết vì flock còn bị daemon cũ giữ.
+expectV17025(str_contains($guardian, 'sleep "$INTERVAL" 9>&- & wait $!'), 'Guardian daemon phải sleep nền (đóng fd flock) + wait để trap TERM chạy ngay và không giữ khóa sau khi thoát.');
 
 echo "PASS: V17.0.25 Guardian debounce lỗi thoáng qua và không kéo sập dịch vụ dùng chung khi app ngoài update.\n";
