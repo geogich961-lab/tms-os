@@ -205,7 +205,7 @@ final class ServiceManagerService
         $process=@proc_open(['bash','-lc',$command],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
         if(!is_resource($process))return ['code'=>127,'output'=>'Không thể khởi chạy lệnh.','timed_out'=>false];
         stream_set_blocking($pipes[1],false);stream_set_blocking($pipes[2],false);$start=microtime(true);$output='';$timedOut=false;$exitCode=null;
-        while(true){$output.=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);$status=proc_get_status($process);if(!$status['running']){$exitCode=(int)$status['exitcode'];break;}if(microtime(true)-$start>$timeout){$timedOut=true;proc_terminate($process,15);usleep(250000);$status=proc_get_status($process);if($status['running'])proc_terminate($process,9);break;}usleep(100000);}
+        while(true){$output.=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);$status=proc_get_status($process);if(!$status['running']){$exitCode=(int)$status['exitcode'];break;}if(microtime(true)-$start>$timeout){$timedOut=true;proc_terminate($process,15);usleep(250000);$status=proc_get_status($process);if($status['running'])proc_terminate($process,9);break;}usleep(10000) /* V17.1.17: poll 10ms, tránh làm tròn mỗi lệnh lên ~200ms */;}
         $output.=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$closed=proc_close($process);return ['code'=>$exitCode!==null?$exitCode:$closed,'output'=>trim($output),'timed_out'=>$timedOut];
     }
 

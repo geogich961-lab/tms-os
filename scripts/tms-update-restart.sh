@@ -52,6 +52,16 @@ clear_queue() {
   [ -n "$QUEUE_FILE" ] && rm -f "$QUEUE_FILE" || true
 }
 
+restart_guardian() {
+  # V17.1.17: daemon Guardian đang chạy code cũ trong bộ nhớ, mà bash đọc
+  # script theo từng đoạn nên file bị thay giữa chừng có thể làm daemon
+  # chết lặng hoặc chạy lẫn code cũ/mới. Khởi động lại riêng Guardian để
+  # nó chạy bản mới ngay sau cập nhật, thay vì chờ watchdog hồi sinh sau
+  # vài phút (sự cố 26/12/2026). Không chạm Nginx/PHP/Tunnel.
+  [ -f "$TARGET/scripts/tms-guardian.sh" ] || return 0
+  bash "$TARGET/scripts/tms-guardian.sh" restart >/dev/null 2>&1 || true
+}
+
 panel_ok() {
   curl -fsS --max-time 3 "$PANEL_URL" >/dev/null 2>&1
 }
@@ -79,6 +89,7 @@ write_state 'verifying' 'Đang hậu kiểm source mới. Hot update không rest
 attempt=1
 while [ "$attempt" -le "$HEALTH_ATTEMPTS" ]; do
   if panel_ok; then
+    restart_guardian
     write_state 'completed' 'Cập nhật thành công. Panel vẫn online; không có dịch vụ nào bị restart/reload.'
     clear_queue
     exit 0
@@ -91,6 +102,7 @@ done
 if rollback_source; then
   sleep 1
   if panel_ok; then
+    restart_guardian
     write_state 'rolled_back' 'Source mới không qua health-check nên đã tự rollback về bản trước; dịch vụ và tunnel được giữ nguyên.'
     clear_queue
     exit 1

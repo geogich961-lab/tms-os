@@ -153,7 +153,7 @@ final class PluginService
                 if (proc_get_status($process)['running']) { @proc_terminate($process, 9); }
                 break;
             }
-            usleep(100000);
+            usleep(10000) /* V17.1.17: poll 10ms, tránh làm tròn mỗi lệnh lên ~200ms */;
         }
         $output = $this->bound($output, (string) stream_get_contents($pipes[1]) . (string) stream_get_contents($pipes[2]));
         fclose($pipes[1]); fclose($pipes[2]); $closed = proc_close($process);

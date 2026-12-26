@@ -74,7 +74,7 @@ final class CommandRunner
                 proc_close($process);
                 return ['out' => $out, 'code' => -1];
             }
-            usleep(50000);
+            usleep(10000); /* V17.1.17: poll 10ms thay vì 50ms */
         }
     }
 }

@@ -64,6 +64,37 @@ pid_service(){
   esac
 }
 
+installed_service(){
+  case "$1" in
+    nginx) have nginx ;; php) have php ;; mariadb) have mariadbd ;;
+    ssh) have sshd ;; redis) have redis-server ;; *) return 2 ;;
+  esac
+}
+
+# V17.1.17: ảnh chụp trạng thái mọi dịch vụ trong MỘT lần gọi, mỗi dòng
+# "id|installed|running|pid". Trước đây panel gọi script này tuần tự
+# 12-15 lần cho mỗi trang (installed/status/pid từng dịch vụ), đo thực tế
+# trên Xperia tốn ~2,5 giây chỉ để lấy trạng thái cho Dashboard.
+snapshot_all(){
+  local id inst pid run
+  for id in nginx php mariadb ssh redis; do
+    inst=0; installed_service "$id" && inst=1
+    pid="$(pid_service "$id" 2>/dev/null || true)"
+    case "$pid" in ''|*[!0-9]*) pid=0 ;; esac
+    run=0
+    if [ "$inst" = 1 ]; then
+      if [ "$pid" -gt 0 ]; then
+        run=1
+      elif [ "$id" = mariadb ] || [ "$id" = redis ]; then
+        # Hai dịch vụ này có thể đang chạy mà không lộ PID qua pgrep;
+        # ping là đường xác nhận dự phòng như status_service vẫn làm.
+        status_service "$id" && run=1
+      fi
+    fi
+    printf '%s|%s|%s|%s\n' "$id" "$inst" "$run" "$pid"
+  done
+}
+
 # Nginx chỉ là reverse proxy/FastCGI frontend. Khởi động riêng Nginx khi PHP
 # chưa lắng nghe cổng loopback 9000 sẽ tạo 502 và dễ khiến người dùng nghĩ
 # panel bị hỏng. Bảo đảm dependency trước khi chạm vào Nginx.
@@ -156,15 +187,17 @@ restart_service(){
   esac
 }
 
+if [ "$service" = all ] && [ "$action" = snapshot ]; then
+  snapshot_all
+  exit 0
+fi
+
 case "$action" in
-  installed)
-    case "$service" in
-      nginx) have nginx;; php) have php;; mariadb) have mariadbd;; ssh) have sshd;; redis) have redis-server;; *) exit 2;; esac
-    ;;
+  installed) installed_service "$service" ;;
   status) status_service "$service" ;;
   pid) pid_service "$service" ;;
   start) start_service ;;
   stop) stop_service ;;
   restart) restart_service ;;
-  *) echo "Usage: $0 {nginx|php|mariadb|ssh|redis} {installed|status|pid|start|stop|restart}" >&2; exit 2 ;;
+  *) echo "Usage: $0 {nginx|php|mariadb|ssh|redis} {installed|status|pid|start|stop|restart} | $0 all snapshot" >&2; exit 2 ;;
 esac

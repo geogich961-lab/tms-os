@@ -57,6 +57,7 @@ final class CloudflareDomainController
     public function status(): void
     {
         $this->guard();
+        tms_session_release();
         $this->json(array_merge(['success' => true], $this->cfDomain->status()));
     }
 

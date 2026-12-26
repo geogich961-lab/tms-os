@@ -11,7 +11,7 @@ final class PluginController
     private function json(array $payload): void { header('Content-Type: application/json; charset=UTF-8'); header('Cache-Control: no-store'); echo json_encode($payload, JSON_UNESCAPED_UNICODE); }
 
     public function index(): void { $this->guard(); tms_view('plugins.index', ['plugins'=>$this->plugins->catalog(),'flash'=>tms_pull_flash(),'csrf'=>tms_csrf_token()]); }
-    public function status(): void { if (!$this->apiGuard()) { return; } try { $this->json($this->plugins->status()); } catch (Throwable $e) { http_response_code(500); $this->json(['ok'=>false,'error'=>'Không thể đọc trạng thái Runtime Package: '.$e->getMessage()]); } }
+    public function status(): void { if (!$this->apiGuard()) { return; } tms_session_release(); try { $this->json($this->plugins->status()); } catch (Throwable $e) { http_response_code(500); $this->json(['ok'=>false,'error'=>'Không thể đọc trạng thái Runtime Package: '.$e->getMessage()]); } }
 
     public function install(): void
     {
