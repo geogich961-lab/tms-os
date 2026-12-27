@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.24] — 2026-12-27
+
+V17.1.24: Sửa bố cục trang Cơ sở dữ liệu. Trình duyệt bảng không còn hiện mặc định dưới danh sách (trước đây cột bảng kéo dài xuống còn vùng dữ liệu trống); chỉ khi bấm Duyệt dữ liệu ở một cơ sở dữ liệu mới mở khung duyệt toàn chiều rộng của đúng cơ sở dữ liệu đó, cột trái chỉ liệt kê bảng của nó kèm tìm bảng, vùng dữ liệu bên phải hiện hướng dẫn khi chưa chọn bảng và có nút Đóng quay về danh sách. Giữ nguyên duyệt/sửa dòng, tạo, sao lưu, xuất, nhập, xóa và Trình soạn SQL. Tương thích điện thoại một cột, nút bấm lớn, dữ liệu cuộn ngang trong khung.
+- Trình duyệt bảng ẩn mặc định, chỉ mở khi bấm Duyệt dữ liệu, có nút Đóng quay về danh sách.
+- Cột bảng chỉ của cơ sở dữ liệu đang duyệt kèm tìm bảng; vùng dữ liệu cân đối, không còn khoảng trống lớn.
+- Điện thoại một cột, nút tối thiểu 44px, bảng dữ liệu cuộn ngang trong khung.
+
 ## [17.1.23] — 2026-12-27
 
 V17.1.23: Làm lại trang Cơ sở dữ liệu kiểu aaPanel. Sửa quét SQLite: tìm mọi file cơ sở dữ liệu thật trong toàn bộ thư mục website (trước đây chỉ quét thư mục public nên trang trống dù máy có dữ liệu), xác minh header SQLite. Danh sách hàng gọn hiện tên, website sở hữu, dung lượng, số bảng, lần sửa gần nhất, kèm tìm kiếm và thao tác Duyệt dữ liệu/Sao lưu/Xuất file/Nhập file/Xóa cho từng mục; xóa và nhập đều sao lưu trước, chỉ thao tác trên file thuộc danh sách quét. Tạo cơ sở dữ liệu mới gắn website chọn sẵn. Khu MariaDB riêng báo rõ trạng thái tắt theo chế độ SQLite. Tương thích điện thoại, nhãn tiếng Việt.
