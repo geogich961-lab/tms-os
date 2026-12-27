@@ -255,25 +255,59 @@ window.tmsToast=(msg,type,ms)=>{
     });
   }
 
-  // Xem trước ảnh/media.
+  // Xem trước tệp theo loại: ảnh/video/âm thanh/PDF/văn bản.
+  // Văn bản fetch về rồi chèn bằng textContent (escape sẵn, không chạy script);
+  // loại không hỗ trợ hiện thông báo + nút Tải xuống, không bao giờ chèn thẻ img mặc định.
   const previewModal=document.getElementById('preview-modal');
   const previewBody=previewModal?.querySelector('[data-preview-body]');
   const previewTitle=document.getElementById('preview-title');
-  const openPreview=(url,name)=>{
+  const previewEdit=document.getElementById('preview-edit');
+  const previewDownload=document.getElementById('preview-download');
+  const previewMessage=(text)=>{
+    const box=document.createElement('div'); box.className='preview-message'; box.textContent=text;
+    previewBody.appendChild(box);
+  };
+  const openPreview=async(url,name,kind,editUrl,downloadUrl)=>{
     if(!previewModal||!previewBody) return;
     if(previewTitle) previewTitle.textContent=name||'Xem trước';
     previewBody.innerHTML='';
-    const lower=(name||url||'').toLowerCase();
-    let el;
-    if(/\.(mp4|webm|ogv)(\?|$)/.test(lower)){ el=document.createElement('video'); el.src=url; el.controls=true; el.preload='metadata'; }
-    else if(/\.(mp3|wav|ogg|oga|m4a|flac)(\?|$)/.test(lower)){ el=document.createElement('audio'); el.src=url; el.controls=true; el.preload='metadata'; }
-    else { el=document.createElement('img'); el.src=url; el.alt=name||''; }
-    previewBody.appendChild(el);
+    if(previewEdit){ previewEdit.hidden=!editUrl; if(editUrl) previewEdit.href=editUrl; }
+    if(previewDownload){ previewDownload.hidden=!downloadUrl; if(downloadUrl) previewDownload.href=downloadUrl; }
     if(typeof openModal==='function') openModal('preview-modal');
     else previewModal.classList.add('show');
+    if(kind==='image'){
+      const img=document.createElement('img'); img.alt=name||'';
+      img.onerror=()=>{ previewBody.innerHTML=''; previewMessage('Không hiển thị được ảnh này. Bạn có thể tải xuống để xem.'); };
+      img.src=url; previewBody.appendChild(img);
+    } else if(kind==='video'||kind==='audio'){
+      const el=document.createElement(kind); el.src=url; el.controls=true; el.preload='metadata';
+      el.onerror=()=>{ previewBody.innerHTML=''; previewMessage('Trình duyệt không phát được tệp này. Bạn có thể tải xuống để xem.'); };
+      previewBody.appendChild(el);
+    } else if(kind==='pdf'){
+      const frame=document.createElement('iframe'); frame.className='preview-pdf'; frame.src=url;
+      frame.title=name||'PDF'; frame.setAttribute('sandbox','');
+      previewBody.appendChild(frame);
+    } else if(kind==='text'){
+      previewMessage('Đang tải nội dung…');
+      try{
+        const res=await fetch(url,{credentials:'same-origin'});
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        const text=await res.text();
+        previewBody.innerHTML='';
+        const pre=document.createElement('pre'); pre.className='preview-text'; pre.textContent=text;
+        previewBody.appendChild(pre);
+        if(res.headers.get('X-TMS-Preview-Truncated')==='1'){
+          const note=document.createElement('div'); note.className='preview-note';
+          note.textContent='Nội dung dài nên chỉ hiện 256 KB đầu. Bấm Sửa hoặc Tải xuống để xem toàn bộ.';
+          previewBody.appendChild(note);
+        }
+      }catch(e){ previewBody.innerHTML=''; previewMessage('Không tải được nội dung xem trước. Bạn có thể tải xuống để xem.'); }
+    } else {
+      previewMessage('Loại tệp này không hỗ trợ xem trước. Bạn có thể tải xuống để mở bằng ứng dụng phù hợp.');
+    }
   };
-  document.querySelectorAll('[data-preview-file]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openPreview(a.dataset.previewUrl,a.dataset.previewName);}));
-  previewModal?.querySelector('[data-modal-close]')?.addEventListener('click',()=>{if(previewBody)previewBody.innerHTML='';});
+  document.querySelectorAll('[data-preview-file]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openPreview(a.dataset.previewUrl,a.dataset.previewName,a.dataset.previewKind,a.dataset.previewEdit,a.dataset.previewDownload);}));
+  previewModal?.querySelectorAll('[data-modal-close]').forEach(b=>b.addEventListener('click',()=>{if(previewBody)previewBody.innerHTML='';}));
 
   // Remote download: dán URL để server tự tải về.
   document.querySelectorAll('[data-remote-download]').forEach(form=>form.addEventListener('submit',async event=>{
@@ -403,7 +437,7 @@ window.tmsToast=(msg,type,ms)=>{
     const previewButton=document.getElementById('sheet-preview');
     if(previewButton){
       previewButton.hidden=!(preview&&!isDir);
-      previewButton.onclick=()=>{closeSheet();openPreview(preview,name);};
+      previewButton.onclick=()=>{closeSheet();openPreview(preview,name,button.dataset.previewKind||'unsupported',button.dataset.edit||'',download||'');};
     }
     extractForm?.classList.toggle('sheet-hidden',!isZip);
     const openLink=document.getElementById('sheet-open');

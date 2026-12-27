@@ -873,3 +873,11 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_25_file_manager_aapanel_test.php` (HOME tạm: dung lượng/thuộc tính/tải hàng loạt đúng, chặn traversal/root lạ, render HTML thật đủ cột/lưới/chọn tất cả/thuộc tính/menu, CSS điện thoại); mô phỏng JS sắp xếp tên/dung lượng/ngày sửa; test payload mô phỏng V17.1.24 → V17.1.25 bảo toàn storage/Cloudflare.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.25 (chờ đưa lên GitHub, Cường tự cập nhật).
 - [] Xác minh thực địa trên Xperia: cập nhật V17.1.25, trang Tệp tin sắp xếp/lưới/dung lượng thư mục/thuộc tính/chọn tất cả/tải hàng loạt hoạt động, giao diện điện thoại gọn, tiến trình ứng dụng khác trên máy nguyên vẹn.
+
+## Bản V17.1.26 — sửa lỗi xem trước tệp
+
+- [x] Cường báo 27/12/2026 bấm xem trước file `admin-key.js` hiện biểu tượng ảnh vỡ: JS xem trước mặc định chèn thẻ `img` cho mọi loại không phải video/âm thanh, backend chỉ phân loại ảnh/video/âm thanh nên văn bản/code không có đường xem trước đúng. Nay phân loại đủ ảnh/video/âm thanh/PDF/văn bản; file js/php/html/css/json/md/txt/log xem trước dạng văn bản cuộn trong khung, chèn bằng `textContent` escape XSS, giới hạn 256 KB đầu kèm ghi chú cắt ngắn; loại không hỗ trợ hiện thông báo rõ kèm nút Tải xuống, không bao giờ hiện ảnh vỡ.
+- [x] Hộp thoại xem trước có nút Sửa (file sửa được), Tải xuống, Đóng; bấm tên file code mở xem trước văn bản nhất quán menu Sửa/Xem trước. Controller giữ nosniff, thêm CSP `default-src 'none'; sandbox`, header loại/cắt ngắn; phạm vi root và chống traversal giữ nguyên. Điện thoại hộp thoại vừa màn hình, văn bản cuộn trong khung, nút tối thiểu 44px.
+- [x] Hồi quy: `tests/v17_1_26_file_preview_test.php` (phân loại từng loại file, js là văn bản, cắt ngắn, render modal, escape XSS); test payload mô phỏng V17.1.25 → V17.1.26 bảo toàn storage/Cloudflare.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.26 (chờ đưa lên GitHub, Cường tự cập nhật).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.26, xem trước file js hiện văn bản, ảnh/PDF đúng loại, hộp thoại điện thoại gọn, tiến trình ứng dụng khác trên máy nguyên vẹn.

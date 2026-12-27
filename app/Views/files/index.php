@@ -136,7 +136,7 @@ $totalFileSize = array_sum(array_map(fn($i) => (int)($i['size'] ?? 0), $listing[
                     <div class="explorer-item-select">
                         <input type="checkbox" class="tms-checkbox" data-select-item value="<?= tms_h($item['relative']) ?>">
                     </div>
-                    <a class="explorer-item-open" href="<?= $primaryUrl ?>"<?php if(!empty($item['previewable'])): ?> data-preview-file data-preview-url="<?= tms_h(tms_url('/files/preview', ['root' => $root, 'file' => $item['relative']])) ?>" data-preview-name="<?= tms_h($item['name']) ?>"<?php endif; ?>>
+                    <a class="explorer-item-open" href="<?= $primaryUrl ?>"<?php if(!empty($item['previewable'])): ?> data-preview-file data-preview-url="<?= tms_h(tms_url('/files/preview', ['root' => $root, 'file' => $item['relative']])) ?>" data-preview-name="<?= tms_h($item['name']) ?>" data-preview-kind="<?= tms_h((string)($item['preview_kind'] ?? '')) ?>" data-preview-edit="<?= !empty($item['editable']) ? tms_h(tms_url('/files/editor', ['root' => $root, 'file' => $item['relative']])) : '' ?>" data-preview-download="<?= tms_h(tms_url('/files/download', ['root' => $root, 'file' => $item['relative']])) ?>"<?php endif; ?>>
                         <span class="explorer-item-icon <?= $item['is_dir'] ? 'folder' : 'file' ?>"><?= $item['is_dir'] ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>' : ($isZip ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/><line x1="4" y1="12" x2="20" y2="12"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>') ?></span>
                         <span class="explorer-item-main">
                             <strong><?= tms_h($item['name']) ?></strong>
@@ -163,7 +163,8 @@ $totalFileSize = array_sum(array_map(fn($i) => (int)($i['size'] ?? 0), $listing[
                         data-is-dir="<?= $item['is_dir'] ? '1' : '0' ?>"
                         data-is-zip="<?= $isZip ? '1' : '0' ?>"
                         data-download="<?= !$item['is_dir'] ? tms_url('/files/download', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
-                        data-preview="<?= !empty($item['previewable']) ? tms_url('/files/preview', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
+                        data-preview="<?= !$item['is_dir'] ? tms_url('/files/preview', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
+                        data-preview-kind="<?= tms_h((string)($item['preview_kind'] ?? 'unsupported')) ?>"
                         data-open="<?= $item['is_dir'] ? tms_url('/files', ['root' => $root, 'path' => $item['relative']]) : '' ?>"
                         data-edit="<?= !empty($item['editable']) ? tms_url('/files/editor', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
                     >⋮</button>
@@ -384,6 +385,11 @@ $totalFileSize = array_sum(array_map(fn($i) => (int)($i['size'] ?? 0), $listing[
         <button class="modal-close" type="button" data-modal-close>×</button>
         <h2 id="preview-title">Xem trước</h2>
         <div class="preview-body" data-preview-body></div>
+        <div class="preview-actions">
+            <a class="btn btn-primary" id="preview-edit" href="#" hidden>Sửa</a>
+            <a class="btn" id="preview-download" href="#" hidden>Tải xuống</a>
+            <button class="btn" type="button" data-modal-close>Đóng</button>
+        </div>
     </div>
 </div>
 

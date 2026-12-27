@@ -6,12 +6,18 @@ final class FileManagerService
     private array $roots;
     private string $uploadPartsDir;
     private string $trashDir;
-    private array $editableExtensions = ['php','html','htm','css','js','json','xml','txt','md','ini','conf','env','sql','log','yml','yaml','sh'];
-    /** Phần mở rộng cho phép xem trước inline (không có svg vì nguy cơ XSS). */
+    private array $editableExtensions = ['php','html','htm','css','js','mjs','cjs','jsx','ts','tsx','json','xml','txt','md','ini','conf','env','sql','log','yml','yaml','sh','csv'];
+    /**
+     * Phân loại xem trước theo phần mở rộng. Văn bản/code luôn là 'text'
+     * (JS fetch rồi chèn bằng textContent, không bao giờ render như ảnh).
+     * SVG xem qua thẻ img + CSP sandbox ở controller nên không chạy script.
+     */
     private array $previewExtensions = [
-        'image' => ['jpg','jpeg','png','gif','webp','bmp','ico'],
-        'video' => ['mp4','webm','ogv'],
+        'image' => ['jpg','jpeg','png','gif','webp','bmp','ico','svg','avif'],
+        'video' => ['mp4','webm','ogv','mov'],
         'audio' => ['mp3','wav','ogg','oga','m4a','flac'],
+        'pdf' => ['pdf'],
+        'text' => ['php','html','htm','css','js','mjs','cjs','jsx','ts','tsx','json','xml','txt','md','ini','conf','env','sql','log','yml','yaml','sh','bash','csv','gitignore','htaccess'],
     ];
 
     public function __construct()
@@ -32,7 +38,7 @@ final class FileManagerService
         if($entries===false) throw new RuntimeException('Không thể đọc thư mục.');
         $items=[];
         foreach($entries as $name){ if($name==='.'||$name==='..')continue; $full=$current.'/'.$name; if(is_link($full))continue; $dir=is_dir($full);
-            $items[]=['name'=>$name,'is_dir'=>$dir,'size'=>$dir?null:(@filesize($full)?:0),'modified'=>@filemtime($full)?:0,'created'=>@filectime($full)?:0,'perms'=>$this->permInfo($full),'relative'=>ltrim(trim($relative,'/').'/'.$name,'/'),'editable'=>!$dir&&$this->isEditable($name),'previewable'=>!$dir&&$this->previewKind($name)!==null]; }
+            $items[]=['name'=>$name,'is_dir'=>$dir,'size'=>$dir?null:(@filesize($full)?:0),'modified'=>@filemtime($full)?:0,'created'=>@filectime($full)?:0,'perms'=>$this->permInfo($full),'relative'=>ltrim(trim($relative,'/').'/'.$name,'/'),'editable'=>!$dir&&$this->isEditable($name),'previewable'=>!$dir&&$this->previewKind($name)!==null,'preview_kind'=>$dir?null:$this->previewKind($name)]; }
         usort($items,fn($a,$b)=>$a['is_dir']!==$b['is_dir']?($a['is_dir']?-1:1):strnatcasecmp($a['name'],$b['name']));
         return ['root_key'=>$rootKey,'relative'=>trim($relative,'/'),'items'=>$items,'breadcrumbs'=>$this->breadcrumbs($rootKey,$relative)];
     }
@@ -174,7 +180,7 @@ final class FileManagerService
             $name=$f->getFilename();
             if(stripos($name,$query)!==false){
                 $full=$f->getPathname();
-                $results[]=['name'=>$name,'is_dir'=>$f->isDir(),'size'=>$f->isDir()?null:$f->getSize(),'modified'=>$f->getMTime(),'created'=>$f->getCTime(),'perms'=>$this->permInfo($full),'relative'=>ltrim(substr($full,strlen($base)),'/'),'editable'=>$f->isFile()&&$this->isEditable($name),'previewable'=>$f->isFile()&&$this->previewKind($name)!==null];
+                $results[]=['name'=>$name,'is_dir'=>$f->isDir(),'size'=>$f->isDir()?null:$f->getSize(),'modified'=>$f->getMTime(),'created'=>$f->getCTime(),'perms'=>$this->permInfo($full),'relative'=>ltrim(substr($full,strlen($base)),'/'),'editable'=>$f->isFile()&&$this->isEditable($name),'previewable'=>$f->isFile()&&$this->previewKind($name)!==null,'preview_kind'=>$f->isFile()?$this->previewKind($name):null];
                 if(count($results)>=$limit)break;
             }
         }
@@ -477,6 +483,8 @@ final class FileManagerService
 
     public function previewKind(string $name): ?string
     {
+        $base=strtolower(basename($name));
+        if(in_array($base,['.htaccess','.env','.gitignore'],true)) return 'text';
         $ext=strtolower(pathinfo($name,PATHINFO_EXTENSION));
         foreach($this->previewExtensions as $kind=>$list) if(in_array($ext,$list,true)) return $kind;
         return null;
@@ -490,12 +498,16 @@ final class FileManagerService
         if($kind===null) throw new RuntimeException('Loại tệp này không hỗ trợ xem trước.');
         $size=@filesize($path)?:0;
         if($size>200*1024*1024) throw new RuntimeException('Tệp quá lớn để xem trước (giới hạn 200 MB).');
-        return ['path'=>$path,'name'=>basename($path),'size'=>$size,'mime'=>$this->previewMime($path),'kind'=>$kind];
+        // Văn bản chỉ gửi tối đa 256 KB đầu để hộp thoại nhẹ; JS hiện ghi chú cắt ngắn.
+        $limit=$kind==='text'?256*1024:$size;
+        return ['path'=>$path,'name'=>basename($path),'size'=>$size,'mime'=>$this->previewMime($path),'kind'=>$kind,
+            'send_size'=>min($size,$limit),'truncated'=>$size>$limit];
     }
 
     private function previewMime(string $path): string
     {
-        $map=['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','gif'=>'image/gif','webp'=>'image/webp','bmp'=>'image/bmp','ico'=>'image/x-icon','mp4'=>'video/mp4','webm'=>'video/webm','ogv'=>'video/ogg','mp3'=>'audio/mpeg','wav'=>'audio/wav','ogg'=>'audio/ogg','oga'=>'audio/ogg','m4a'=>'audio/mp4','flac'=>'audio/flac'];
+        $map=['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','gif'=>'image/gif','webp'=>'image/webp','bmp'=>'image/bmp','ico'=>'image/x-icon','svg'=>'image/svg+xml','avif'=>'image/avif','mp4'=>'video/mp4','webm'=>'video/webm','ogv'=>'video/ogg','mov'=>'video/quicktime','mp3'=>'audio/mpeg','wav'=>'audio/wav','ogg'=>'audio/ogg','oga'=>'audio/ogg','m4a'=>'audio/mp4','flac'=>'audio/flac','pdf'=>'application/pdf'];
+        if($this->previewKind($path)==='text') return 'text/plain; charset=UTF-8';
         return $map[strtolower(pathinfo($path,PATHINFO_EXTENSION)) ]??'application/octet-stream';
     }
 
