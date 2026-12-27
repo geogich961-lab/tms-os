@@ -42,6 +42,19 @@ final class FileManagerController
     public function trashRestore(): void { $this->guard();if(!tms_verify_csrf($_POST['csrf']??null)){tms_flash('error','Phiên không hợp lệ.');tms_redirect('/files/trash');}try{$n=$this->files->restoreTrash((string)($_POST['id']??''));tms_flash('success','Đã khôi phục: '.$n);}catch(Throwable $e){tms_flash('error',$e->getMessage());}tms_redirect('/files/trash'); }
     public function trashDelete(): void { $this->guard();if(!tms_verify_csrf($_POST['csrf']??null)){tms_flash('error','Phiên không hợp lệ.');tms_redirect('/files/trash');}try{$this->files->deleteTrashItem((string)($_POST['id']??''));tms_flash('success','Đã xóa vĩnh viễn.');}catch(Throwable $e){tms_flash('error',$e->getMessage());}tms_redirect('/files/trash'); }
     public function trashEmpty(): void { $this->guard();if(!tms_verify_csrf($_POST['csrf']??null)){tms_flash('error','Phiên không hợp lệ.');tms_redirect('/files/trash');}try{$n=$this->files->emptyTrash();tms_flash('success','Đã dọn sạch thùng rác ('.$n.' mục).');}catch(Throwable $e){tms_flash('error',$e->getMessage());}tms_redirect('/files/trash'); }
+    public function dirSize(): void { $this->guard(); try{ $this->json(['ok'=>true]+$this->files->dirSize((string)($_GET['root']??'websites'),(string)($_GET['relative']??''))); }catch(Throwable $e){ $this->json(['ok'=>false,'message'=>$e->getMessage()],400); } }
+    public function properties(): void { $this->guard(); try{ $this->json(['ok'=>true,'properties'=>$this->files->properties((string)($_GET['root']??'websites'),(string)($_GET['relative']??''))]); }catch(Throwable $e){ $this->json(['ok'=>false,'message'=>$e->getMessage()],400); } }
+    public function downloadBatch(): void
+    {
+        $this->guard();
+        if(!tms_verify_csrf($_POST['csrf']??null)){ tms_flash('error','Phiên không hợp lệ.'); tms_redirect('/files'); }
+        try{
+            $d=$this->files->downloadBatch((string)($_POST['root']??'websites'),(array)($_POST['relatives']??[]));
+            header('Content-Type: application/zip'); header('Content-Length: '.$d['size']);
+            header('Content-Disposition: attachment; filename="'.rawurlencode($d['name']).'"');
+            readfile($d['path']); @unlink($d['path']); exit;
+        }catch(Throwable $e){ tms_flash('error',$e->getMessage()); tms_redirect('/files'); }
+    }
     public function remoteDownload(): void
     {
         $this->guard();

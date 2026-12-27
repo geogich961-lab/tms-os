@@ -2601,3 +2601,49 @@ small{font-size:.85rem}
   .database-import-form{flex-direction:column}
   .database-import-form .btn{width:100%}
 }
+
+/* ===== V17.1.25 Tệp tin kiểu aaPanel: cột, sắp xếp, lưới, thuộc tính ===== */
+.explorer-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 15px;border-bottom:1px solid var(--border)}
+.explorer-summary{color:var(--muted);font-size:.85rem;min-width:0}
+.explorer-link-btn{background:none;border:0;padding:0;color:var(--primary);font:inherit;font-weight:650;cursor:pointer;text-decoration:underline}
+.explorer-link-btn:disabled{opacity:.6;cursor:wait}
+.explorer-toolbar-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.explorer-sort-label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.85rem}
+.explorer-sort-label select{min-height:40px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);padding:0 10px}
+.explorer-view-toggle{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.explorer-view-toggle button{min-height:40px;padding:0 14px;border:0;background:var(--surface);color:var(--text);cursor:pointer;font-weight:650}
+.explorer-view-toggle button.active{background:var(--primary-gradient);color:#fff}
+.explorer-columns{display:flex;align-items:center;gap:0;padding:6px 0;border-bottom:1px solid var(--border);color:var(--muted);font-size:.8rem;font-weight:700}
+.explorer-col-check{width:44px;flex:0 0 44px;display:grid;place-items:center}
+.explorer-col{background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:8px 6px;min-height:36px}
+.explorer-col.active{color:var(--primary)}
+.explorer-col-name{flex:1;min-width:0}
+.explorer-col-size,.explorer-cell-size{width:150px;flex:0 0 150px}
+.explorer-col-perms,.explorer-cell-perms{width:90px;flex:0 0 90px}
+.explorer-col-modified,.explorer-cell-modified{width:170px;flex:0 0 170px}
+.explorer-col-actions{width:58px;flex:0 0 58px;text-align:center;cursor:default}
+.explorer-cell{padding:0 6px;color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.explorer-list.explorer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:14px}
+.explorer-list.explorer-grid .explorer-item{flex-direction:column;align-items:stretch;border:1px solid var(--border);border-radius:14px;padding:10px;position:relative}
+.explorer-list.explorer-grid .explorer-item-open{flex-direction:column;align-items:flex-start;gap:8px;padding:6px}
+.explorer-list.explorer-grid .explorer-item-icon{width:52px;height:52px}
+.explorer-list.explorer-grid .explorer-cell{display:none}
+.explorer-list.explorer-grid .explorer-more{position:absolute;top:6px;right:6px;margin:0}
+.explorer-list.explorer-grid .explorer-back{grid-column:1/-1}
+.properties-list{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px 14px;margin:0}
+.properties-list dt{color:var(--muted);font-weight:700}
+.properties-list dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.properties-list code{font-size:.85rem}
+.sheet-action.btn-danger-outline{border:1.5px solid #a70e13;color:#a70e13}
+@media (max-width:760px){
+  .explorer-toolbar{flex-direction:column;align-items:stretch}
+  .explorer-toolbar-actions{justify-content:space-between}
+  .explorer-sort-label select{min-height:44px}
+  .explorer-view-toggle button{min-height:44px}
+  .explorer-columns .explorer-col-size,.explorer-columns .explorer-col-perms,.explorer-columns .explorer-col-modified,.explorer-cell{display:none}
+  .explorer-col{min-height:44px}
+  .explorer-list.explorer-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));padding:10px}
+  .explorer-more{width:44px;height:44px}
+  .properties-list{grid-template-columns:1fr;gap:4px}
+  .properties-list dt{margin-top:8px}
+}
