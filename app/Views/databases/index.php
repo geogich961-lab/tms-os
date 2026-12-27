@@ -1,12 +1,63 @@
+<?php
+$fmtSize=function($b){$b=(int)$b;if($b<1024)return $b.' B';if($b<1048576)return number_format($b/1024,1,',','.') . ' KB';if($b<1073741824)return number_format($b/1048576,1,',','.') . ' MB';return number_format($b/1073741824,2,',','.') . ' GB';};
+?>
 <?php $title='Cơ sở dữ liệu · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
 <div class="page-head"><div><p class="eyebrow">Cơ sở dữ liệu · <?=tms_h(($driver ?? 'SQLite'))?></p><h1>Cơ sở dữ liệu</h1></div><?php if($driver==='SQLite'):?><button class="btn btn-primary" data-modal-open="db-modal">+ Tạo cơ sở dữ liệu</button><?php endif;?></div>
 <?php if($flash):?><div data-flash-toast="<?=$flash['type']==='success'?'success':'error'?>" hidden><?=nl2br(tms_h((string)$flash['message']))?></div><?php endif;?>
 <?php if($error):?><div class="alert alert-error"><?=tms_h($error)?></div><?php endif;?>
 
-<div class="navdb-layout">
+<?php if($driver==='SQLite'):?>
+<section class="database-panel" aria-label="Danh sách cơ sở dữ liệu">
+  <div class="website-toolbar">
+    <label class="website-search"><span class="website-search-label">Tìm kiếm</span><input type="search" data-database-search placeholder="Tìm theo tên hoặc website…" autocomplete="off"></label>
+    <span class="website-count" data-database-count><?=count($databases)?>/<?=count($databases)?> cơ sở dữ liệu</span>
+  </div>
+  <div class="database-list">
+  <?php foreach($databases as $db):?>
+    <article class="table-card database-row" data-database-row data-search="<?=tms_h(strtolower($db['name'].' '.$db['site'].' '.$db['rel_path']))?>">
+      <div class="database-row-main">
+        <div class="website-row-title"><h2><?=tms_h($db['name'])?></h2><span class="badge"><?=$db['site']!==''?tms_h($db['site']):'TMS OS'?></span></div>
+        <div class="website-row-meta">
+          <span>Dung lượng <strong><?=$fmtSize($db['size'])?></strong></span>
+          <span>Bảng <strong><?=$db['tables']===null?'—':(int)$db['tables']?></strong></span>
+          <span>Sửa gần nhất <strong><?=$db['mtime']?date('d/m/Y H:i',(int)$db['mtime']):'—'?></strong></span>
+          <span class="database-path"><?=tms_h($db['rel_path'])?></span>
+        </div>
+      </div>
+      <div class="database-row-actions">
+        <button type="button" class="btn btn-primary" data-browse-db="<?=tms_h($db['db_key'])?>">Duyệt dữ liệu</button>
+        <form method="post" action="/databases/export"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="path" value="<?=tms_h($db['path'])?>"><button class="btn btn-secondary">Sao lưu</button></form>
+        <form method="post" action="/databases/download"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="path" value="<?=tms_h($db['path'])?>"><button class="btn btn-secondary">Xuất file</button></form>
+        <details class="database-import"><summary class="btn btn-secondary">Nhập file</summary>
+          <form method="post" action="/databases/import" enctype="multipart/form-data" class="database-import-form" data-confirm="Nhập SQL sẽ ghi vào cơ sở dữ liệu <?=tms_h($db['name'])?>. Hệ thống sao lưu trước khi nhập. Tiếp tục?">
+            <input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="path" value="<?=tms_h($db['path'])?>">
+            <input type="file" name="sql" accept=".sql" required aria-label="Chọn file SQL">
+            <button class="btn btn-primary">Nhập</button>
+          </form>
+        </details>
+        <form method="post" action="/databases/drop" data-confirm="Xóa cơ sở dữ liệu <?=tms_h($db['name'])?>? File sẽ bị xóa khỏi máy, hệ thống sao lưu trước khi xóa vào thư mục backups/database. Website dùng cơ sở dữ liệu này có thể ngừng hoạt động.">
+          <input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="path" value="<?=tms_h($db['path'])?>">
+          <button class="btn btn-danger-outline">Xóa</button>
+        </form>
+      </div>
+    </article>
+  <?php endforeach;?>
+  </div>
+  <p class="website-empty" data-database-empty hidden>Không tìm thấy cơ sở dữ liệu nào khớp.</p>
+  <?php if(!$databases):?><p class="website-empty">Chưa có cơ sở dữ liệu SQLite nào trên máy. Bấm “+ Tạo cơ sở dữ liệu” để tạo mới.</p><?php endif;?>
+</section>
+
+<section class="table-card database-mariadb" aria-label="MariaDB">
+  <h2>MariaDB</h2>
+  <p class="muted">MariaDB đang tắt theo chế độ SQLite hiện tại, không phải lỗi. Toàn bộ cơ sở dữ liệu ở trên là SQLite. Muốn dùng MariaDB cần đổi chế độ cơ sở dữ liệu trong phần Dịch vụ rồi bật dịch vụ MariaDB; TMS OS không tự đổi chế độ để tránh ảnh hưởng website đang chạy.</p>
+  <a class="btn btn-secondary" href="/services">Mở trang Dịch vụ</a>
+</section>
+<?php endif;?>
+
+<div class="navdb-layout" id="database-explorer">
   <!-- Sidebar: Object Explorer -->
   <aside class="navdb-sidebar table-card" id="navdb-sidebar">
-    <div class="navdb-sidebar-head"><span>Danh sách database</span><button type="button" class="btn btn-ghost btn-small" id="navdb-refresh-sb" title="Làm mới danh sách">↻</button></div>
+    <div class="navdb-sidebar-head"><span>Danh sách cơ sở dữ liệu</span><button type="button" class="btn btn-ghost btn-small" id="navdb-refresh-sb" title="Làm mới danh sách">↻</button></div>
     <div class="navdb-db-list" id="navdb-db-list"></div>
     <div class="navdb-db-actions">
       <button type="button" class="btn btn-secondary btn-block" id="navdb-create-db-btn" style="display:none">+ Tạo cơ sở dữ liệu</button>
@@ -18,7 +69,7 @@
     <div class="navdb-empty" id="navdb-empty">
       <div class="navdb-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
       <p><strong>Chưa có bảng nào được mở</strong></p>
-      <p class="muted">Chọn một database bên trái, sau đó bấm vào bảng để duyệt và chỉnh sửa dữ liệu trực tiếp.</p>
+      <p class="muted">Chọn một cơ sở dữ liệu bên trái, sau đó bấm vào bảng để duyệt và chỉnh sửa dữ liệu trực tiếp.</p>
     </div>
 
     <div class="navdb-panel" id="navdb-panel" hidden>
@@ -92,7 +143,7 @@
 <!-- Modal Thêm dòng -->
 <div class="modal" id="navdb-insert-modal"><div class="modal-card"><button class="modal-close" data-modal-close>×</button><h2 id="navdb-insert-h">Thêm dòng vào bảng</h2><form id="navdb-insert-form" class="stack" style="max-height:62vh;overflow:auto"></form></div></div>
 <!-- Modal Tạo database -->
-<div class="modal" id="db-modal"><div class="modal-card"><button class="modal-close" data-modal-close>×</button><h2>Tạo database</h2><form method="post" action="/databases/create" class="stack"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><label><span>Tên database</span><input name="name" placeholder="project_db" required></label><button class="btn btn-primary">Tạo database</button></form></div></div>
+<div class="modal" id="db-modal"><div class="modal-card"><button class="modal-close" data-modal-close>×</button><h2>Tạo cơ sở dữ liệu</h2><form method="post" action="/databases/create" class="stack"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><label><span>Tên cơ sở dữ liệu</span><input name="name" placeholder="project_db" pattern="[A-Za-z0-9_]{1,48}" required></label><label><span>Gắn với website</span><select name="site"><option value="">TMS OS quản lý</option><?php foreach(($sites ?? []) as $siteName):?><option value="<?=tms_h($siteName)?>"><?=tms_h($siteName)?></option><?php endforeach;?></select></label><button class="btn btn-primary">Tạo cơ sở dữ liệu</button></form></div></div>
 
 <link rel="stylesheet" href="/assets/navdb.css?v=<?=tms_asset_version()?>">
 <script>window.TMS_SQL_DBS=<?=json_encode($databases ?? [], JSON_UNESCAPED_UNICODE)?>;window.TMS_SQL_DRIVER=<?=json_encode($driver ?? 'SQLite')?>;</script>

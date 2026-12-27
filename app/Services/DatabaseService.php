@@ -50,8 +50,10 @@ final class DatabaseService
     }
 
     /**
-     * V15.2.1: quét SQLite quản lý (.tms-os/data/db) + file SQLite trong website
-     * (Typecho, ứng dụng người dùng tự tạo).
+     * V17.1.23: quét SQLite quản lý (.tms-os/data/db) + mọi file SQLite thật
+     * trong toàn bộ thư mục website (đệ quy tối đa 5 cấp). Trước đây chỉ quét
+     * ~/websites/<site>/public sâu 3 cấp nên sót file thật như
+     * qlkho/app/data/kho.db, home/data/landing.sqlite (đo trên Xperia 27/12/2026).
      */
     public function allSqlite(): array
     {
@@ -62,47 +64,73 @@ final class DatabaseService
                 if ($f === '.' || $f === '..' || !is_file($dir . '/' . $f)) {
                     continue;
                 }
-                $ext = strtolower((string)pathinfo($f, PATHINFO_EXTENSION));
-                if (!in_array($ext, ['sqlite3', 'sqlite', 'db'], true)) {
+                if (!$this->isSqliteFile($dir . '/' . $f)) {
                     continue;
                 }
-                $items[] = [
-                    'name' => pathinfo($f, PATHINFO_FILENAME),
-                    'source' => 'managed',
-                    'path' => $dir . '/' . $f,
-                    'site' => '',
-                    'size' => is_file($dir . '/' . $f) ? (int)@filesize($dir . '/' . $f) : 0,
-                    'db_key' => 'm__' . pathinfo($f, PATHINFO_FILENAME),
-                ];
+                $items[] = $this->sqliteItem($dir . '/' . $f, 'managed', '');
             }
         }
-        // Quét website: ~/websites/<site>/... — hợp lệ: usr/*.db, *.sqlite3, *.sqlite (không đệ quy quá 3 cấp)
         $sitesDir = $this->home . '/websites';
-        $skipDirs = ['node_modules', 'vendor', '.git', 'cache', 'tmp', 'storage'];
+        $skipDirs = ['node_modules', 'vendor', '.git', 'cache'];
         if (is_dir($sitesDir)) {
             foreach (scandir($sitesDir) ?: [] as $site) {
                 if ($site === '.' || $site === '..' || !is_dir($sitesDir . '/' . $site)) {
                     continue;
                 }
-                $publicRoot = $sitesDir . '/' . $site . '/public';
-                if (!is_dir($publicRoot)) {
-                    continue;
-                }
-                $files = $this->findSqliteFiles($publicRoot, 3, $skipDirs);
-                foreach ($files as $f) {
-                    $items[] = [
-                        'name' => pathinfo($f, PATHINFO_FILENAME),
-                        'source' => 'website',
-                        'path' => $f,
-                        'site' => $site,
-                        'size' => (int)@filesize($f),
-                        'db_key' => 'w__' . $site . '__' . md5($f),
-                    ];
+                foreach ($this->findSqliteFiles($sitesDir . '/' . $site, 5, $skipDirs) as $f) {
+                    $items[] = $this->sqliteItem($f, 'website', $site);
                 }
             }
         }
         usort($items, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
         return $items;
+    }
+
+    private function sqliteItem(string $path, string $source, string $site): array
+    {
+        $name = pathinfo($path, PATHINFO_FILENAME);
+        $rel = str_starts_with($path, $this->home . '/') ? '~/' . substr($path, strlen($this->home) + 1) : $path;
+        return [
+            'name' => $name,
+            'source' => $source,
+            'path' => $path,
+            'rel_path' => $rel,
+            'site' => $site,
+            'size' => (int)@filesize($path),
+            'mtime' => (int)@filemtime($path),
+            'tables' => $this->sqliteTableCount($path),
+            'db_key' => $source === 'website' ? 'w__' . $site . '__' . md5($path) : 'm__' . $name,
+        ];
+    }
+
+    /** File SQLite thật: header "SQLite format 3" (file 0 byte là database mới tạo). */
+    private function isSqliteFile(string $path): bool
+    {
+        $ext = strtolower((string)pathinfo($path, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['sqlite3', 'sqlite', 'db'], true) || !is_file($path)) {
+            return false;
+        }
+        if ((int)@filesize($path) === 0) {
+            return true;
+        }
+        $head = (string)@file_get_contents($path, false, null, 0, 15);
+        return str_starts_with($head, 'SQLite format 3');
+    }
+
+    /** Đếm bảng bằng sqlite3 CLI ở chế độ chỉ đọc; lỗi thì trả null (hiển thị —). */
+    private function sqliteTableCount(string $path): ?int
+    {
+        if ((int)@filesize($path) === 0) {
+            return 0;
+        }
+        $uri = 'file:' . $path . '?mode=ro';
+        $command = 'sqlite3 -readonly ' . escapeshellarg($uri)
+            . ' ' . escapeshellarg("SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'") . ' 2>/dev/null';
+        exec($command, $output, $code);
+        if ($code !== 0 || !isset($output[0]) || !is_numeric(trim($output[0]))) {
+            return null;
+        }
+        return (int)trim($output[0]);
     }
 
     /**
@@ -119,7 +147,7 @@ final class DatabaseService
                 continue;
             }
             $p = $dir . '/' . $f;
-            if (is_dir($p)) {
+            if (is_dir($p) && !is_link($p)) {
                 if (in_array($f, $skipDirs, true)) {
                     continue;
                 }
@@ -128,22 +156,101 @@ final class DatabaseService
                 }
                 continue;
             }
-            $ext = strtolower((string)pathinfo($f, PATHINFO_EXTENSION));
-            if (!in_array($ext, ['sqlite3', 'sqlite', 'db'], true)) {
-                continue;
-            }
-            // Chỉ nhận file hợp lệ: file SQLite thật có header "SQLite format 3" hoặc mới tạo (0 byte)
-            $size = (int)@filesize($p);
-            if ($size === 0) {
-                $found[] = $p;
-                continue;
-            }
-            $head = (string)@file_get_contents($p, false, null, 0, 15);
-            if ($head !== '' && str_starts_with($head, 'SQLite format 3')) {
+            if (is_file($p) && $this->isSqliteFile($p)) {
                 $found[] = $p;
             }
         }
         return $found;
+    }
+
+    /** Chỉ cho thao tác trên file thuộc danh sách quét/TMS quản lý (chống path traversal). */
+    public function resolveScannedSqlite(string $path): string
+    {
+        $real = realpath($path);
+        if ($real === false) {
+            throw new RuntimeException('File cơ sở dữ liệu không tồn tại.');
+        }
+        foreach ($this->allSqlite() as $item) {
+            if (realpath($item['path']) === $real) {
+                return $real;
+            }
+        }
+        throw new RuntimeException('File không thuộc danh sách cơ sở dữ liệu được quản lý.');
+    }
+
+    /** Danh sách website để gắn khi tạo cơ sở dữ liệu mới. */
+    public function siteNames(): array
+    {
+        $sitesDir = $this->home . '/websites';
+        $out = [];
+        if (is_dir($sitesDir)) {
+            foreach (scandir($sitesDir) ?: [] as $site) {
+                if ($site !== '.' && $site !== '..' && is_dir($sitesDir . '/' . $site)) {
+                    $out[] = $site;
+                }
+            }
+        }
+        sort($out, SORT_NATURAL | SORT_FLAG_CASE);
+        return $out;
+    }
+
+    /** Tạo cơ sở dữ liệu SQLite mới, gắn website (thư mục data của website) hoặc TMS quản lý. */
+    public function createForSite(string $name, string $site): string
+    {
+        if ($this->driver !== 'sqlite') {
+            throw new RuntimeException('Chức năng này chỉ dùng trong chế độ SQLite.');
+        }
+        $name = $this->name($name);
+        if ($site === '') {
+            $this->create($name);
+            return $this->home . '/.tms-os/data/db/' . $name . '.sqlite3';
+        }
+        if (!in_array($site, $this->siteNames(), true)) {
+            throw new RuntimeException('Website không tồn tại.');
+        }
+        $dir = $this->home . '/websites/' . $site . '/data';
+        if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
+            throw new RuntimeException('Không thể tạo thư mục dữ liệu của website.');
+        }
+        $file = $dir . '/' . $name . '.sqlite3';
+        if (is_file($file)) {
+            throw new RuntimeException('Cơ sở dữ liệu đã tồn tại.');
+        }
+        $this->sqliteExec($file, 'SELECT 1');
+        return $file;
+    }
+
+    /** Xóa file SQLite thuộc danh sách quét, sao lưu trước khi xóa. */
+    public function dropByPath(string $path): string
+    {
+        $src = $this->resolveScannedSqlite($path);
+        $backup = $this->exportByPath($src);
+        if (!@unlink($src)) {
+            throw new RuntimeException('Không thể xóa file cơ sở dữ liệu.');
+        }
+        @unlink($src . '-wal');
+        @unlink($src . '-shm');
+        return $backup;
+    }
+
+    /** Nhập SQL vào file SQLite thuộc danh sách quét, sao lưu trước khi ghi. */
+    public function importByPath(string $path, array $file): string
+    {
+        $dst = $this->resolveScannedSqlite($path);
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Chưa chọn file SQL hoặc quá trình tải lên bị lỗi.');
+        }
+        $tmp = (string)($file['tmp_name'] ?? '');
+        if ($tmp === '' || !is_file($tmp)) {
+            throw new RuntimeException('Không tìm thấy file SQL tạm.');
+        }
+        $backup = $this->exportByPath($dst);
+        $command = 'sqlite3 ' . escapeshellarg($dst) . ' ".read ' . escapeshellarg($tmp) . '" 2>&1';
+        exec($command, $output, $code);
+        if ($code !== 0) {
+            throw new RuntimeException("Nhập cơ sở dữ liệu thất bại (đã sao lưu trước khi nhập):\n" . implode("\n", $output));
+        }
+        return $backup;
     }
 
     /**
@@ -274,10 +381,7 @@ final class DatabaseService
      */
     public function exportByPath(string $sourcePath): string
     {
-        $src = $this->safePath((string)$sourcePath);
-        if (!is_file($src)) {
-            throw new RuntimeException('File database không tồn tại.');
-        }
+        $src = $this->resolveScannedSqlite((string)$sourcePath);
         $dir = $this->home . '/backups/database';
         if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
             throw new RuntimeException('Không thể tạo thư mục sao lưu database.');
@@ -354,6 +458,9 @@ final class DatabaseService
                 throw new RuntimeException('Không thể tạo thư mục database.');
             }
             $dst = $dir . '/' . $name . '.sqlite3';
+            if (is_file($dst) && $this->isSqliteFile($dst)) {
+                $this->exportByPath($dst);
+            }
             $command = 'sqlite3 ' . escapeshellarg($dst) . ' ".read ' . escapeshellarg($tmp) . '" 2>&1';
             exec($command, $output, $code);
             if ($code !== 0) {

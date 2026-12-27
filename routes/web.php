@@ -70,6 +70,7 @@ $router->get('/databases', fn()=>$databaseController->index());
 $router->post('/databases/create', fn()=>$databaseController->create());
 $router->post('/databases/drop', fn()=>$databaseController->drop());
 $router->post('/databases/export', fn()=>$databaseController->export());
+$router->post('/databases/download', fn()=>$databaseController->download());
 $router->post('/databases/import', fn()=>$databaseController->import());
 $router->post('/databases/adopt', fn()=>$databaseController->adopt());
 // ===== Network / Terminal / Diagnostics =====

@@ -846,3 +846,12 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_22_website_compact_test.php` (render HTML thật 3 website nhiều trạng thái, đối chiếu đủ form/chức năng cũ, CSS điện thoại); test payload mô phỏng V17.1.21 → V17.1.22 bảo toàn storage/Cloudflare.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.22 (chờ Cường duyệt merge, release-auto sau khi merge).
 - [] Xác minh thực địa trên Xperia: cập nhật V17.1.22, trang Website gọn trên máy tính và điện thoại thật, mở Chi tiết từng website đủ chức năng, tìm kiếm lọc đúng, tiến trình ứng dụng khác trên máy nguyên vẹn.
+
+## Bản V17.1.23 — trang Cơ sở dữ liệu kiểu aaPanel
+
+- [x] Cường báo 27/12/2026 trang Cơ sở dữ liệu trống dù máy có file thật `qlkho/app/data/kho.db` và `home/data/landing.sqlite`: quét cũ chỉ tìm trong `~/websites/<site>/public` sâu 3 cấp. Nay quét toàn bộ thư mục website đệ quy tối đa 5 cấp (bỏ vendor/node_modules/cache), cộng thư mục TMS quản lý, xác minh header "SQLite format 3" trước khi liệt kê; Trình soạn SQL dùng chung danh sách quét.
+- [x] Bố cục kiểu aaPanel: mỗi cơ sở dữ liệu một hàng thấp hiện tên, website sở hữu, dung lượng, số bảng, lần sửa gần nhất, đường dẫn rút gọn; tìm kiếm lọc theo tên/website; thao tác Duyệt dữ liệu (mở trình duyệt bảng hiện có), Sao lưu, Xuất file tải xuống, Nhập file, Xóa viền đỏ đậm kèm xác nhận hậu quả. Xóa/nhập đều sao lưu trước, chỉ thao tác trên file thuộc danh sách quét (chống path traversal). Tạo mới gắn website chọn sẵn hoặc TMS quản lý.
+- [x] Khu MariaDB riêng: báo rõ đang tắt theo chế độ SQLite, không tự đổi chế độ/bật dịch vụ; khi máy ở chế độ MariaDB danh sách và thao tác MariaDB hiện có giữ nguyên.
+- [x] Hồi quy: `tests/v17_1_23_database_aapanel_test.php` (HOME tạm giống máy thật: thấy đúng 2 file, loại file .db giả và file trong vendor, tạo/nhập/xóa có sao lưu, render HTML thật, CSS điện thoại); test payload mô phỏng V17.1.22 → V17.1.23 bảo toàn storage/Cloudflare.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.23 (Cường tự cập nhật sau khi đưa lên GitHub).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.23, trang Cơ sở dữ liệu hiện đúng kho.db + landing.sqlite, duyệt dữ liệu/sao lưu/xuất file hoạt động, giao diện điện thoại gọn, tiến trình ứng dụng khác trên máy nguyên vẹn.
