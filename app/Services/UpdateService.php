@@ -380,27 +380,34 @@ final class UpdateService
     }
 
     /**
-     * V17.1.19: tìm bản mới nhất qua CDN khi GitHub không kết nối được.
-     * data.jsdelivr phân giải nhánh update-mirror thành commit bất biến,
-     * rồi đọc RELEASE.json tại commit đó (tránh cache nhánh cũ).
+     * V17.1.20: tìm bản mới nhất qua CDN khi GitHub không kết nối được.
+     * Đo thực tế 27/12/2026: data.jsdelivr resolved?branch=update-mirror
+     * trả về số phiên bản mới nhất (không phải commit như dự kiến ban đầu),
+     * nên dùng số đó đọc RELEASE.json theo thẻ phiên bản, dự phòng thêm
+     * RELEASE.json ở gốc nhánh gương; gói ZIP tải từ thư mục phiên bản
+     * trên nhánh gương qua cdnMirrorUrls().
      */
     private function latestReleaseFromCdnMirror(): ?array
     {
+        $metadataUrls = [
+            'https://fastly.jsdelivr.net/gh/geogich961-lab/tms-os@update-mirror/RELEASE.json',
+            'https://cdn.jsdelivr.net/gh/geogich961-lab/tms-os@update-mirror/RELEASE.json',
+            'https://cdn.statically.io/gh/geogich961-lab/tms-os/update-mirror/RELEASE.json',
+        ];
         $resolved = $this->httpGetDetailed(
             'https://data.jsdelivr.com/v1/packages/gh/geogich961-lab/tms-os/resolved?branch=update-mirror',
             20,
             'TMS-OS-Updater/1.5'
         );
         $info = json_decode($resolved['body'], true);
-        $commit = is_array($info) ? (string)($info['version'] ?? '') : '';
-        if (!preg_match('/^[a-f0-9]{7,40}$/', $commit)) {
-            return null;
+        $hint = is_array($info) ? ltrim((string)($info['version'] ?? ''), 'vV') : '';
+        if (preg_match('/^[0-9]+\.[0-9]+\.[0-9]+$/', $hint)) {
+            array_unshift(
+                $metadataUrls,
+                'https://fastly.jsdelivr.net/gh/geogich961-lab/tms-os@v' . $hint . '/RELEASE.json',
+                'https://cdn.jsdelivr.net/gh/geogich961-lab/tms-os@v' . $hint . '/RELEASE.json'
+            );
         }
-        $metadataUrls = [
-            'https://fastly.jsdelivr.net/gh/geogich961-lab/tms-os@' . $commit . '/RELEASE.json',
-            'https://cdn.jsdelivr.net/gh/geogich961-lab/tms-os@' . $commit . '/RELEASE.json',
-            'https://cdn.statically.io/gh/geogich961-lab/tms-os/' . $commit . '/RELEASE.json',
-        ];
         $metadata = json_decode($this->httpGetWithFallback($metadataUrls, 20, 'TMS-OS-Updater/1.5')['body'], true);
         if (!is_array($metadata) || empty($metadata['version'])) {
             return null;

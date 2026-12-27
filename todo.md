@@ -818,5 +818,12 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Sự cố tối 26/12/2026: sau cập nhật V17.1.18 và restart PHP Engine từ panel, tiến trình ứng dụng khác trên Xperia biến mất. Nghi phạm gốc lỗi: `tms-php-engine.sh stop` giết mù theo PID trong `php-engine.pid` không xác minh cmdline; PID cũ có thể đã bị hệ thống cấp lại cho tiến trình khác. Đo kênh cập nhật cùng tối: toàn bộ hạ tầng GitHub (api/github/raw/codeload/objects/github.io) không kết nối TCP được từ thiết bị, trong khi CDN jsDelivr/statically vào được và lấy được RELEASE.json theo thẻ phiên bản.
 - [x] Vá: dừng PHP Engine chỉ tắt tiến trình đã xác minh đúng PHP qua `/proc/PID/cmdline` (`pidfile_engine_pid`), không giết mù theo pidfile. UpdateService thêm kênh gương CDN: khi GitHub không kết nối được, phân giải nhánh `update-mirror` qua data.jsdelivr, đọc RELEASE.json tại commit bất biến, tải gói từ fastly/cdn/statically; tải gói và checksum của kênh chính cũng tự thử URL gương; checksum SHA-256 vẫn bắt buộc khớp. Workflow phát hành tự đẩy RELEASE.json + gói ZIP lên nhánh `update-mirror` mỗi bản.
 - [x] Hồi quy: `tests/v17_1_19_update_mirror_test.php` (cấm giết mù theo pidfile, kênh gương CDN trong UpdateService và workflow); test payload mô phỏng V17.1.18 → V17.1.19 bảo toàn storage/Cloudflare.
-- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.19 (release-auto sau khi merge).
+- [x] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.19 (PR #33 merge, phát hành 22:13 26/12/2026; bước Publish CDN update mirror được bổ sung vào workflow ngày 27/12/2026 và gói V17.1.19 đã lên nhánh gương update-mirror).
 - [] Xác minh thực địa trên Xperia: cập nhật V17.1.19, bấm Kiểm tra cập nhật trong panel phải qua được kênh CDN khi GitHub vẫn bị chặn; restart PHP Engine từ panel và tiến trình ứng dụng khác vẫn nguyên vẹn.
+
+## Bản vá V17.1.20 — hoàn thiện kênh cập nhật dự phòng CDN
+
+- [x] Đo thực tế 27/12/2026: nhánh gương `update-mirror` đã có RELEASE.json và gói ZIP V17.1.19, CDN phục vụ đúng; nhưng data.jsdelivr `resolved?branch=update-mirror` trả về số phiên bản mới nhất chứ không phải mã commit như giả định ở V17.1.19, khiến panel bỏ qua kênh gương và vẫn báo lỗi GitHub.
+- [x] Vá: `latestReleaseFromCdnMirror()` dùng số phiên bản phân giải được để đọc RELEASE.json theo thẻ phiên bản, dự phòng RELEASE.json gốc nhánh gương; gói ZIP vẫn tải từ thư mục phiên bản trên gương, checksum SHA-256 bắt buộc.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.20 (release-auto sau khi merge).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.20, bấm Kiểm tra cập nhật trong panel phải qua được kênh CDN khi GitHub vẫn bị chặn và báo đúng phiên bản mới nhất.
