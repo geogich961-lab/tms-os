@@ -22,7 +22,7 @@ final class DatabaseController
  $sites=[];
  try{$sites=$this->db->siteNames();}catch(Throwable){}
  tms_view('databases.index',['databases'=>$databases,'sites'=>$sites,'error'=>$error,'flash'=>tms_pull_flash(),'csrf'=>tms_csrf_token(),'driver'=>$driver]);}
- public function create():void{$this->act(fn()=>$this->db->createForSite((string)$_POST['name'],(string)($_POST['site'] ?? '')),'Đã tạo cơ sở dữ liệu.');}
+ public function create():void{$this->act(function(){ $site=(string)($_POST['site'] ?? ''); if($site!==''){$this->db->createForSite((string)$_POST['name'],$site);return;} $this->db->create((string)$_POST['name']); },'Đã tạo cơ sở dữ liệu.');}
  public function drop():void{
    $path=(string)($_POST['path'] ?? '');
    $this->act(function() use ($path){
