@@ -1,4 +1,10 @@
 # Changelog
+## [17.1.20] — 2026-12-26
+
+V17.1.20: Hoàn thiện kênh cập nhật dự phòng CDN. Đo thực tế cho thấy dịch vụ phân giải của jsDelivr trả về số phiên bản mới nhất chứ không phải mã commit, nên panel nay đọc thông tin bản phát hành theo thẻ phiên bản và gốc nhánh gương update-mirror, rồi tải gói từ thư mục phiên bản trên gương. Nhờ vậy bấm Kiểm tra cập nhật trong panel vẫn hoạt động kể cả khi mạng chặn toàn bộ GitHub, checksum SHA-256 vẫn bắt buộc khớp.
+- Kiểm tra và tải cập nhật qua kênh gương CDN hoạt động end-to-end khi mạng chặn GitHub.
+- Đọc thông tin bản mới theo thẻ phiên bản và nhánh gương update-mirror, gói tải từ thư mục phiên bản trên gương.
+
 ## [17.1.19] — 2026-12-26
 
 V17.1.19: Hai sửa quan trọng sau sự cố 26/12/2026. (1) Không bao giờ tắt nhầm tiến trình: khi dừng PHP Engine, hệ thống chỉ tắt tiến trình đã xác minh đúng PHP qua cmdline, không còn giết mù theo PID ghi trong file cũ vốn có thể đã bị cấp lại cho ứng dụng khác. (2) Cập nhật trực tiếp luôn dùng được kể cả khi mạng chặn GitHub: Update Center tự chuyển sang kênh CDN dự phòng (jsDelivr/statically) để kiểm tra và tải gói, vẫn bắt buộc khớp checksum SHA-256 như kênh chính; quy trình phát hành tự đẩy gói lên kênh gương mỗi bản.
