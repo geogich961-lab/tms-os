@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.22] — 2026-12-27
+
+V17.1.22: Làm lại trang Website gọn kiểu aaPanel. Mỗi website còn một hàng thấp hiện tên, trạng thái, cổng, sức khỏe HTTP và địa chỉ chính; toàn bộ cài đặt (địa chỉ truy cập, thư mục gốc, tên miền, nạp lại/dừng/bật, bản chụp lưu, đổi cổng, xóa) nằm trong mục Chi tiết và cài đặt mở rộng từng website, không mất chức năng nào. Thêm ô tìm kiếm lọc theo tên/cổng, giao diện điện thoại xếp dọc không tràn ngang, nút bấm đủ lớn. Nhãn hiển thị thống nhất tiếng Việt. Chỉ thay đổi lớp giao diện, không đổi cơ chế chạy dịch vụ.
+- Trang Website dạng hàng gọn kiểu aaPanel, chi tiết và cài đặt mở rộng từng website, giữ nguyên mọi chức năng và form cũ.
+- Tìm kiếm lọc website theo tên/cổng ngay trên trang.
+- Tương thích điện thoại: xếp dọc, không tràn ngang, nút bấm tối thiểu 44px.
+
 ## [17.1.21] — 2026-12-27
 
 V17.1.21: Giao diện kiểu aaPanel, giữ màu đỏ chuyển sắc đặc trưng của TMS-OS. Menu gộp từ 19 xuống 12 mục tiếng Việt, trang con vào qua tab phụ, mọi đường dẫn cũ giữ nguyên. Sửa trang Guardian báo sai trạng thái: nay đối chiếu thêm nhịp tim daemon, hiện đúng PID và thời điểm kiểm tra, dữ liệu cũ có cảnh báo rõ thay vì báo đã dừng. Nút nguy hiểm tách riêng viền đỏ đậm kèm xác nhận hậu quả, tiêu đề trang thống nhất tiếng Việt, chữ phụ tương phản rõ hơn. Chỉ thay đổi lớp giao diện và cách đọc trạng thái, không đổi cơ chế chạy dịch vụ.
