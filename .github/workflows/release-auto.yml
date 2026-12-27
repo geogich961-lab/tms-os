@@ -105,21 +105,21 @@ jobs:
             --notes-file ".build/v$V/release/NOTES.md" \
             --latest
 
-- name: Publish CDN update mirror
-  run: |
-    set -Eeuo pipefail
-    V="${{ steps.req.outputs.version }}"
-    MIRROR="$(mktemp -d)"
-    mkdir -p "$MIRROR/v$V"
-    cp ".build/v$V/release/RELEASE.json" "$MIRROR/RELEASE.json"
-    cp ".build/v$V/release/RELEASE.json" "$MIRROR/v$V/RELEASE.json"
-    cp ".build/v$V/release/TMS_OS_LATEST.zip" "$MIRROR/v$V/TMS_OS_LATEST.zip"
-    cd "$MIRROR"
-    git init -q -b update-mirror
-    git config user.name 'github-actions[bot]'
-    git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-    git add -A
-    git commit -qm "mirror: TMS OS V$V update package"
-    git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" update-mirror
-  env:
-    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish CDN update mirror
+        run: |
+          set -Eeuo pipefail
+          V="${{ steps.req.outputs.version }}"
+          MIRROR="$(mktemp -d)"
+          mkdir -p "$MIRROR/v$V"
+          cp ".build/v$V/release/RELEASE.json" "$MIRROR/RELEASE.json"
+          cp ".build/v$V/release/RELEASE.json" "$MIRROR/v$V/RELEASE.json"
+          cp ".build/v$V/release/TMS_OS_LATEST.zip" "$MIRROR/v$V/TMS_OS_LATEST.zip"
+          cd "$MIRROR"
+          git init -q -b update-mirror
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "mirror: TMS OS V$V update package"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" update-mirror
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
