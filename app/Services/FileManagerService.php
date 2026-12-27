@@ -32,7 +32,7 @@ final class FileManagerService
         if($entries===false) throw new RuntimeException('Không thể đọc thư mục.');
         $items=[];
         foreach($entries as $name){ if($name==='.'||$name==='..')continue; $full=$current.'/'.$name; if(is_link($full))continue; $dir=is_dir($full);
-            $items[]=['name'=>$name,'is_dir'=>$dir,'size'=>$dir?null:(@filesize($full)?:0),'modified'=>@filemtime($full)?:0,'relative'=>ltrim(trim($relative,'/').'/'.$name,'/'),'editable'=>!$dir&&$this->isEditable($name),'previewable'=>!$dir&&$this->previewKind($name)!==null]; }
+            $items[]=['name'=>$name,'is_dir'=>$dir,'size'=>$dir?null:(@filesize($full)?:0),'modified'=>@filemtime($full)?:0,'created'=>@filectime($full)?:0,'perms'=>$this->permInfo($full),'relative'=>ltrim(trim($relative,'/').'/'.$name,'/'),'editable'=>!$dir&&$this->isEditable($name),'previewable'=>!$dir&&$this->previewKind($name)!==null]; }
         usort($items,fn($a,$b)=>$a['is_dir']!==$b['is_dir']?($a['is_dir']?-1:1):strnatcasecmp($a['name'],$b['name']));
         return ['root_key'=>$rootKey,'relative'=>trim($relative,'/'),'items'=>$items,'breadcrumbs'=>$this->breadcrumbs($rootKey,$relative)];
     }
@@ -174,7 +174,7 @@ final class FileManagerService
             $name=$f->getFilename();
             if(stripos($name,$query)!==false){
                 $full=$f->getPathname();
-                $results[]=['name'=>$name,'is_dir'=>$f->isDir(),'size'=>$f->isDir()?null:$f->getSize(),'modified'=>$f->getMTime(),'relative'=>ltrim(substr($full,strlen($base)),'/'),'editable'=>$f->isFile()&&$this->isEditable($name),'previewable'=>$f->isFile()&&$this->previewKind($name)!==null];
+                $results[]=['name'=>$name,'is_dir'=>$f->isDir(),'size'=>$f->isDir()?null:$f->getSize(),'modified'=>$f->getMTime(),'created'=>$f->getCTime(),'perms'=>$this->permInfo($full),'relative'=>ltrim(substr($full,strlen($base)),'/'),'editable'=>$f->isFile()&&$this->isEditable($name),'previewable'=>$f->isFile()&&$this->previewKind($name)!==null];
                 if(count($results)>=$limit)break;
             }
         }
@@ -289,6 +289,81 @@ final class FileManagerService
         $mode=fileperms($path); if($mode===false)throw new RuntimeException('Không đọc được quyền.');
         $m=sprintf('%o',substr(sprintf('%o',$mode),-4));
         return ['octal'=>$m,'readable'=>is_readable($path),'writable'=>is_writable($path)];
+    }
+    /** Quyền dạng bát phân + chữ (rwxr-xr-x) cho một đường dẫn. */
+    public function permInfo(string $path): array
+    {
+        $mode=@fileperms($path); if($mode===false) return ['octal'=>'—','text'=>'—'];
+        $octal=substr(sprintf('%o',$mode),-4);
+        $text=is_dir($path)?'d':'-';
+        foreach([0400=>'r',0200=>'w',0100=>'x',0040=>'r',0020=>'w',0010=>'x',0004=>'r',0002=>'w',0001=>'x'] as $bit=>$ch) $text.=($mode&$bit)?$ch:'-';
+        return ['octal'=>$octal,'text'=>$text];
+    }
+    /**
+     * Dung lượng thư mục tính theo yêu cầu, giới hạn số mục quét để không
+     * treo trang với thư mục lớn; cache ngắn 60 giây theo đường dẫn + mtime.
+     */
+    public function dirSize(string $rootKey,string $relative): array
+    {
+        [$path]=$this->resolveExisting($rootKey,$relative);
+        if(!is_dir($path)) return ['size'=>@filesize($path)?:0,'files'=>1,'dirs'=>0,'truncated'=>false];
+        $cacheFile=dirname($this->trashDir).'/dir-size-cache.json';
+        $key=$rootKey.'|'.$relative.'|'.(@filemtime($path)?:0);
+        $cache=is_file($cacheFile)?(json_decode((string)@file_get_contents($cacheFile),true)?:[]):[];
+        if(isset($cache[$key])&&is_array($cache[$key])&&(time()-(int)($cache[$key]['at']??0))<60){ unset($cache[$key]['at']); return $cache[$key]; }
+        $size=0;$files=0;$dirs=0;$scanned=0;$truncated=false;$limit=20000;
+        $stack=[$path];
+        while($stack){
+            $dir=array_pop($stack);
+            foreach(@scandir($dir)?:[] as $name){
+                if($name==='.'||$name==='..')continue;
+                if(++$scanned>$limit){$truncated=true;break 2;}
+                $full=$dir.'/'.$name; if(is_link($full))continue;
+                if(is_dir($full)){$dirs++;$stack[]=$full;} else {$files++;$size+=@filesize($full)?:0;}
+            }
+        }
+        $result=['size'=>$size,'files'=>$files,'dirs'=>$dirs,'truncated'=>$truncated];
+        $cache[$key]=$result+['at'=>time()];
+        if(count($cache)>200)$cache=array_slice($cache,-200,null,true);
+        @file_put_contents($cacheFile,json_encode($cache),LOCK_EX); @chmod($cacheFile,0600);
+        return $result;
+    }
+    /** Thuộc tính chi tiết một mục cho panel Thuộc tính. */
+    public function properties(string $rootKey,string $relative): array
+    {
+        [$path,$base]=$this->resolveExisting($rootKey,$relative);
+        $isDir=is_dir($path); $home=getenv('HOME')?:'/data/data/com.termux/files/home';
+        $display=str_starts_with($path,rtrim($home,'/').'/')?'~/'.substr($path,strlen(rtrim($home,'/'))+1):$path;
+        $size=$isDir?$this->dirSize($rootKey,$relative):['size'=>@filesize($path)?:0,'files'=>1,'dirs'=>0,'truncated'=>false];
+        return ['name'=>basename($path),'is_dir'=>$isDir,'type'=>$isDir?'Thư mục':(strtoupper(pathinfo($path,PATHINFO_EXTENSION))?:'Tệp'),
+            'path'=>$display,'relative'=>trim(str_replace('\\','/',$relative),'/'),'root'=>$rootKey,
+            'size'=>$size['size'],'files'=>$size['files'],'dirs'=>$size['dirs'],'truncated'=>$size['truncated'],
+            'perms'=>$this->permInfo($path),'created'=>@filectime($path)?:0,'modified'=>@filemtime($path)?:0];
+    }
+    /** Nén các mục đã chọn thành ZIP tạm để tải xuống hàng loạt; caller xóa file sau khi gửi. */
+    public function downloadBatch(string $rootKey,array $relatives): array
+    {
+        $relatives=array_values(array_filter(array_map(fn($r)=>trim((string)$r),$relatives),fn($r)=>$r!==''));
+        if(empty($relatives)) throw new RuntimeException('Chưa chọn mục để tải xuống.');
+        $tmpDir=dirname($this->trashDir).'/tmp-downloads';
+        if(!is_dir($tmpDir)&&!@mkdir($tmpDir,0700,true)) throw new RuntimeException('Không thể tạo thư mục tạm.');
+        foreach(@scandir($tmpDir)?:[] as $old){ if($old!=='.'&&$old!=='..'&&@filemtime($tmpDir.'/'.$old)<time()-3600) @unlink($tmpDir.'/'.$old); }
+        $zipPath=$tmpDir.'/tms-'.bin2hex(random_bytes(8)).'.zip';
+        $zip=new ZipArchive(); if($zip->open($zipPath,ZipArchive::CREATE|ZipArchive::EXCL)!==true) throw new RuntimeException('Không thể tạo ZIP tạm.');
+        try{
+            foreach($relatives as $rel){
+                [$path,$base]=$this->resolveExisting($rootKey,$rel);
+                if($path===$base) throw new RuntimeException('Không được tải thư mục gốc.');
+                if(is_file($path)) $zip->addFile($path,basename($path));
+                else {
+                    $baseLen=strlen(dirname($path))+1;
+                    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path,FilesystemIterator::SKIP_DOTS));
+                    foreach($it as $f){ if(!$f->isLink()) $zip->addFile($f->getPathname(),substr($f->getPathname(),$baseLen)); }
+                }
+            }
+        }catch(Throwable $e){ $zip->close(); @unlink($zipPath); throw $e; }
+        $zip->close(); @chmod($zipPath,0600);
+        return ['path'=>$zipPath,'name'=>'tms-files-'.date('Ymd_His').'.zip','size'=>@filesize($zipPath)?:0];
     }
     /* ================= Thùng rác (xóa mềm) ================= */
 

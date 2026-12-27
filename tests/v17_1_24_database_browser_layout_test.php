@@ -100,7 +100,7 @@ if (!str_contains($read('public/assets/app.css'), 'linear-gradient(45deg, #a70e1
 }
 
 // 5. Version khớp.
-if (!str_contains($read('config/app.php'), 'Platform V17.1.24')) $fail('Chưa bump V17.1.24.');
-if (!str_contains($read('public/service-worker.js'), 'tms-os-v17.1.24')) $fail('Service worker chưa bump V17.1.24.');
+if (!str_contains($read('config/app.php'), 'Platform V17.1.25')) $fail('Chưa bump V17.1.25.');
+if (!str_contains($read('public/service-worker.js'), 'tms-os-v17.1.25')) $fail('Service worker chưa bump V17.1.25.');
 
 echo "PASS: trình duyệt bảng ẩn mặc định, chỉ mở theo từng cơ sở dữ liệu kèm nút Đóng, cột bảng giới hạn đúng cơ sở dữ liệu đang duyệt, CSS điện thoại.\n";

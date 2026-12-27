@@ -5,6 +5,10 @@ require dirname(__DIR__) . '/layouts/header.php';
 
 $root = (string)$listing['root_key'];
 $path = (string)$listing['relative'];
+$totalItems = count($listing['items']);
+$totalDirs = count(array_filter($listing['items'], fn($i) => $i['is_dir']));
+$totalFiles = $totalItems - $totalDirs;
+$totalFileSize = array_sum(array_map(fn($i) => (int)($i['size'] ?? 0), $listing['items']));
 ?>
 
 <div class="page-head explorer-page-head">
@@ -76,6 +80,34 @@ $path = (string)$listing['relative'];
             </form>
         </div>
 
+        <div class="explorer-toolbar" data-explorer-toolbar data-root="<?= tms_h($root) ?>" data-path="<?= tms_h($path) ?>">
+            <span class="explorer-summary" data-explorer-summary><?= $totalItems ?> mục (<?= $totalDirs ?> thư mục, <?= $totalFiles ?> tệp) · tệp <?= tms_format_bytes((int)$totalFileSize) ?><?php if($totalDirs): ?> · <button type="button" class="explorer-link-btn" data-dir-size-total>Tính tổng gồm thư mục con</button><?php endif; ?></span>
+            <span class="explorer-toolbar-actions">
+                <label class="explorer-sort-label">Sắp xếp
+                    <select data-explorer-sort aria-label="Sắp xếp danh sách">
+                        <option value="name-asc">Tên A → Z</option>
+                        <option value="name-desc">Tên Z → A</option>
+                        <option value="size-desc">Dung lượng lớn → nhỏ</option>
+                        <option value="size-asc">Dung lượng nhỏ → lớn</option>
+                        <option value="modified-desc">Sửa gần nhất</option>
+                        <option value="modified-asc">Sửa cũ nhất</option>
+                        <option value="perms-asc">Quyền</option>
+                    </select>
+                </label>
+                <span class="explorer-view-toggle" role="group" aria-label="Chế độ xem">
+                    <button type="button" data-explorer-view="list" aria-pressed="true">Danh sách</button>
+                    <button type="button" data-explorer-view="grid" aria-pressed="false">Lưới</button>
+                </span>
+            </span>
+        </div>
+        <div class="explorer-columns" aria-hidden="false">
+            <span class="explorer-col-check"><input type="checkbox" class="tms-checkbox" data-select-all aria-label="Chọn tất cả"></span>
+            <button type="button" class="explorer-col explorer-col-name" data-sort-col="name">Tên <span data-sort-arrow></span></button>
+            <button type="button" class="explorer-col explorer-col-size" data-sort-col="size">Dung lượng <span data-sort-arrow></span></button>
+            <button type="button" class="explorer-col explorer-col-perms" data-sort-col="perms">Quyền <span data-sort-arrow></span></button>
+            <button type="button" class="explorer-col explorer-col-modified" data-sort-col="modified">Ngày sửa <span data-sort-arrow></span></button>
+            <span class="explorer-col explorer-col-actions">Thao tác</span>
+        </div>
         <div class="explorer-list" id="explorer-list-container" data-drop-zone>
             <div class="explorer-drop-overlay" data-drop-overlay hidden><div class="explorer-drop-hint">📥<br>Thả tệp hoặc thư mục vào đây để tải lên</div></div>
             <?php if ($path !== ''): ?>
@@ -100,7 +132,7 @@ $path = (string)$listing['relative'];
                             ? tms_url('/files/editor', ['root' => $root, 'file' => $item['relative']])
                             : tms_url('/files/download', ['root' => $root, 'file' => $item['relative']])));
                 ?>
-                <div class="explorer-item" data-explorer-item data-relative="<?= tms_h($item['relative']) ?>" data-name="<?= tms_h($item['name']) ?>" data-is-dir="<?= $item['is_dir'] ? '1' : '0' ?>" data-is-zip="<?= $isZip ? '1' : '0' ?>">
+                <div class="explorer-item" data-explorer-item data-relative="<?= tms_h($item['relative']) ?>" data-name="<?= tms_h($item['name']) ?>" data-is-dir="<?= $item['is_dir'] ? '1' : '0' ?>" data-is-zip="<?= $isZip ? '1' : '0' ?>" data-size="<?= $item['is_dir'] ? -1 : (int)$item['size'] ?>" data-modified="<?= (int)$item['modified'] ?>" data-perms="<?= tms_h((string)($item['perms']['octal'] ?? '')) ?>">
                     <div class="explorer-item-select">
                         <input type="checkbox" class="tms-checkbox" data-select-item value="<?= tms_h($item['relative']) ?>">
                     </div>
@@ -111,11 +143,16 @@ $path = (string)$listing['relative'];
                             <small>
                                 <?= $item['is_dir'] ? 'Thư mục' : tms_format_bytes((int)$item['size']) ?>
                                 <span>•</span>
+                                <?= tms_h((string)($item['perms']['octal'] ?? '—')) ?>
+                                <span>•</span>
                                 Sửa lúc <?= date('H:i · d/m/Y', (int)$item['modified']) ?>
                             </small>
                         </span>
                     </a>
 
+                    <span class="explorer-cell explorer-cell-size"><?php if($item['is_dir']): ?><button type="button" class="explorer-link-btn" data-dir-size="<?= tms_h($item['relative']) ?>">Tính dung lượng</button><?php else: ?><?= tms_format_bytes((int)$item['size']) ?><?php endif; ?></span>
+                    <span class="explorer-cell explorer-cell-perms" title="<?= tms_h((string)($item['perms']['text'] ?? '')) ?>"><?= tms_h((string)($item['perms']['octal'] ?? '—')) ?></span>
+                    <span class="explorer-cell explorer-cell-modified"><?= date('H:i · d/m/Y', (int)$item['modified']) ?></span>
                     <button
                         type="button"
                         class="explorer-more"
@@ -127,6 +164,8 @@ $path = (string)$listing['relative'];
                         data-is-zip="<?= $isZip ? '1' : '0' ?>"
                         data-download="<?= !$item['is_dir'] ? tms_url('/files/download', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
                         data-preview="<?= !empty($item['previewable']) ? tms_url('/files/preview', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
+                        data-open="<?= $item['is_dir'] ? tms_url('/files', ['root' => $root, 'path' => $item['relative']]) : '' ?>"
+                        data-edit="<?= !empty($item['editable']) ? tms_url('/files/editor', ['root' => $root, 'file' => $item['relative']]) : '' ?>"
                     >⋮</button>
                 </div>
             <?php endforeach; ?>
@@ -149,9 +188,10 @@ $path = (string)$listing['relative'];
 <div class="explorer-context-toolbar" id="explorer-context-toolbar" hidden>
     <div class="toolbar-info">
         <span class="toolbar-count" id="selected-count">0</span>
-        <span class="toolbar-label">mục đã chọn</span>
+        <span class="toolbar-label">mục đã chọn · <span id="selected-size">0 B</span></span>
     </div>
     <div class="toolbar-actions">
+        <button type="button" class="btn-icon" id="batch-download" title="Tải xuống hàng loạt (ZIP)">⬇️</button>
         <button type="button" class="btn-icon" id="batch-copy" title="Sao chép">📋</button>
         <button type="button" class="btn-icon" id="batch-move" title="Di chuyển">➡️</button>
         <button type="button" class="btn-icon" id="batch-archive" title="Nén ZIP">📦</button>
@@ -175,6 +215,12 @@ $path = (string)$listing['relative'];
         </div>
 
         <div class="action-sheet-actions">
+            <a class="sheet-action" id="sheet-open" href="#" hidden>
+                <span>📂</span><b>Mở</b>
+            </a>
+            <a class="sheet-action" id="sheet-edit" href="#" hidden>
+                <span>✏️</span><b>Sửa</b>
+            </a>
             <button type="button" class="sheet-action" id="sheet-rename">
                 <span>✏️</span><b>Đổi tên</b>
             </button>
@@ -225,12 +271,15 @@ $path = (string)$listing['relative'];
                 <button class="sheet-action" type="button" data-chmod-open><span>🔐</span><b>Phân quyền</b></button>
             </form>
 
+            <button type="button" class="sheet-action" id="sheet-properties">
+                <span>ℹ️</span><b>Thuộc tính</b>
+            </button>
             <form method="post" action="/files/delete" id="sheet-delete-form" data-confirm="Chuyển mục này vào thùng rác? Bạn có thể khôi phục sau.">
                 <input type="hidden" name="csrf" value="<?= tms_h($csrf) ?>">
                 <input type="hidden" name="root" value="<?= tms_h($root) ?>">
                 <input type="hidden" name="path" value="<?= tms_h($path) ?>">
                 <input type="hidden" name="relative" value="">
-                <button class="sheet-action danger" type="submit"><span>🗑️</span><b>Xóa</b></button>
+                <button class="sheet-action danger btn-danger-outline" type="submit"><span>🗑️</span><b>Xóa</b></button>
             </form>
         </div>
         <button type="button" class="sheet-cancel" data-action-sheet-close>Hủy</button>
@@ -319,6 +368,14 @@ $path = (string)$listing['relative'];
             <label><span>Tên mới</span><input name="new_name" id="rename-name" required></label>
             <button class="btn btn-primary">Lưu</button>
         </form>
+    </div>
+</div>
+
+<div class="modal" id="properties-modal">
+    <div class="modal-card">
+        <button class="modal-close" type="button" data-modal-close>×</button>
+        <h2>Thuộc tính</h2>
+        <div data-properties-body><p class="muted">Đang tải…</p></div>
     </div>
 </div>
 
