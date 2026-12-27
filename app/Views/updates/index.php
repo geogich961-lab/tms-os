@@ -1,5 +1,5 @@
-<?php $title='Update Center · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
-<div class="page-head"><div><p class="eyebrow">SAFE UPDATE</p><h1>Update Center</h1><p>Kiểm tra, tải và áp dụng cập nhật an toàn — tự sao lưu và khôi phục nếu lỗi.</p></div></div>
+<?php $title='Cập nhật · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
+<div class="page-head"><div><p class="eyebrow">Cập nhật</p><h1>Cập nhật hệ thống</h1><p>Kiểm tra, tải và áp dụng cập nhật an toàn — tự sao lưu và khôi phục nếu lỗi.</p></div></div>
 <?php if(!empty($flash)):?><div class="alert <?=($flash['type']??'')==='success'?'alert-success':'alert-error'?>" data-flash-toast="<?=($flash['type']??'')==='success'?'success':'error'?>" hidden><?=nl2br(tms_h($flash['message']??''))?></div><?php endif;?>
 
 <section class="panel-card" id="current-version-card"><h2>Phiên bản hiện tại</h2>
@@ -11,7 +11,7 @@
     <?php if(!empty($status['previous_exists'])):?>
     <form method="post" action="/updates/rollback" onsubmit="return confirm('Khôi phục về bản trước? Dữ liệu hiện tại sẽ được giữ trong thư mục sao lưu.');" class="update-secondary-action">
         <input type="hidden" name="csrf" value="<?=tms_h($csrf)?>">
-        <button class="btn btn-danger-soft" style="width: 100%;">Khôi phục bản trước</button>
+        <button class="btn btn-danger-outline" style="width: 100%;">Khôi phục bản trước</button>
     </form>
     <?php endif;?>
 </div>
@@ -85,7 +85,7 @@ sự cố user gặp 08/11/2026). Checkbox liên kết với form qua thuộc t�
 <td style="text-align:right; white-space:nowrap;">
 <div style="display:inline-flex; gap:6px; justify-content:flex-end">
 <form method="post" action="/updates/staged/apply" style="display:inline" onsubmit="return confirm('Áp dụng gói này?');"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="name" value="<?=tms_h($i['name'])?>"><button class="btn btn-primary-soft btn-small">Áp dụng</button></form>
-<form method="post" action="/updates/delete" style="display:inline" onsubmit="return confirm('Xóa gói này?');"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="name" value="<?=tms_h($i['name'])?>"><button class="btn btn-danger-soft btn-small">Xóa</button></form>
+<form method="post" action="/updates/delete" style="display:inline" onsubmit="return confirm('Xóa gói cập nhật đã lưu này? Gói sẽ không còn dùng để khôi phục được nữa.');"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="name" value="<?=tms_h($i['name'])?>"><button class="btn btn-danger-outline btn-small">Xóa</button></form>
 </div>
 </td></tr><?php endforeach;?></tbody></table></div><?php endif;?></section>
 

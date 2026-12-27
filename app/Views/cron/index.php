@@ -1,5 +1,5 @@
 <?php
-$title = 'Cron Jobs';
+$title = 'Tác vụ định kỳ · TMS OS';
 $showShell = true;
 $jobs = is_array($jobs ?? null) ? $jobs : [];
 $totalJobs = count($jobs);
@@ -24,7 +24,7 @@ require __DIR__ . '/../layouts/header.php';
     <header class="page-head cron-page-head">
         <div>
             <p class="eyebrow">Automation Center</p>
-            <h1>Cron Jobs</h1>
+            <h1>Tác vụ định kỳ</h1>
             <p class="page-subtitle">Lập lịch tác vụ nền, theo dõi kết quả thực thi và nhận thông báo Telegram trong một nơi.</p>
         </div>
         <div class="row-actions head-actions cron-head-actions">
@@ -182,7 +182,7 @@ require __DIR__ . '/../layouts/header.php';
                             <button type="button" class="btn btn-secondary btn-small" onclick='editJob(<?= json_encode($job, JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)'>
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5Z"/></svg>Sửa
                             </button>
-                            <button type="button" class="btn btn-danger-soft btn-small" onclick="deleteJob('<?= tms_h((string)$job['id']) ?>')" aria-label="Xóa <?= tms_h((string)$job['name']) ?>">
+                            <button type="button" class="btn btn-danger-outline btn-small" onclick="deleteJob('<?= tms_h((string)$job['id']) ?>')" aria-label="Xóa <?= tms_h((string)$job['name']) ?>">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M9 7l1-3h4l1 3M6 7l1 13h10l1-13"/></svg><span>Xóa</span>
                             </button>
                         </div>

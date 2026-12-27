@@ -1,5 +1,5 @@
 <?php
-$title = 'TMS Explorer · TMS OS';
+$title = 'Tệp tin · TMS OS';
 $showShell = true;
 require dirname(__DIR__) . '/layouts/header.php';
 
@@ -9,7 +9,7 @@ $path = (string)$listing['relative'];
 
 <div class="page-head explorer-page-head">
     <div>
-        <p class="eyebrow">TMS Explorer</p>
+        <p class="eyebrow">Tệp tin</p>
         <h1>Quản lý tệp</h1>
     </div>
     <button type="button" class="btn btn-primary explorer-create-desktop" data-modal-open="create-modal">+ Tạo mới</button>

@@ -17,7 +17,7 @@
   --elevated: #ffffff;
   --text: #1a2236;
   --text-2: #434f6c;
-  --muted: #7b86a3;
+  --muted: #55617d;
   --border: #e2e7f2;
   --border-strong: #d0d8e8;
 
@@ -68,7 +68,7 @@ html[data-theme="dark"] {
   --elevated: #1c263d;
   --text: #eef3ff;
   --text-2: #c3cde3;
-  --muted: #8d99b5;
+  --muted: #a7b3cc;
   --border: #2a3550;
   --border-strong: #364466;
   --primary: #ed1d24;
@@ -2512,3 +2512,15 @@ html[data-theme="dark"] .cfd-sync-note b { color: #f0b94a; }
   .trash-actions .btn { width: 100%; }
   .explorer-topbar { gap: 10px; }
 }
+
+/* V17.1.21: tab phụ của nhóm menu gộp kiểu aaPanel + nút nguy hiểm viền đỏ đậm */
+.group-subnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.group-subnav-item{padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:.88rem;font-weight:600}
+.group-subnav-item:hover{border-color:var(--primary);color:var(--primary)}
+.group-subnav-item.active{background:var(--primary-gradient);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(237,29,36,.3)}
+.btn-danger-outline{background:var(--surface);color:#a70e13;border:1.5px solid #a70e13}
+.btn-danger-outline:hover{background:rgba(167,14,19,.08)}
+html[data-theme="dark"] .btn-danger-outline{color:#ff8f96;border-color:#ff8f96;background:transparent}
+.guardian-checked{font-size:.9rem;margin:0 0 14px}
+.alert-warning{background:var(--warning-soft);border:1px solid var(--warning);color:var(--text);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;font-size:.92rem}
+small{font-size:.85rem}

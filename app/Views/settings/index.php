@@ -1,5 +1,5 @@
 <?php $title='Cài đặt · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
-<div class="page-head"><div><p class="eyebrow">System Settings</p><h1>Cài đặt</h1></div></div>
+<div class="page-head"><div><p class="eyebrow">Cài đặt</p><h1>Cài đặt</h1></div></div>
 <?php if($flash):?><div class="alert <?=$flash['type']==='success'?'alert-success':'alert-error'?>" data-flash-toast="<?=$flash['type']==='success'?'success':'error'?>" hidden><?=tms_h((string)$flash['message'])?></div><?php endif;?>
 <section class="settings-grid">
 <article class="panel-card appearance-card">
