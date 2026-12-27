@@ -1,5 +1,5 @@
-<?php $title='Resource Monitor · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
-<div class="page-head"><div><p class="eyebrow">REAL-TIME METRICS</p><h1>Resource Monitor</h1><p>Lưu tối đa 288 mẫu gần nhất; dữ liệu được lấy trực tiếp từ hệ thống và Termux:API, không dùng dịch vụ ngoài.</p></div><span class="live-dot">LIVE</span></div>
+<?php $title='Giám sát tài nguyên · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
+<div class="page-head"><div><p class="eyebrow">Giám sát</p><h1>Giám sát tài nguyên</h1><p>Lưu tối đa 288 mẫu gần nhất; dữ liệu được lấy trực tiếp từ hệ thống và Termux:API, không dùng dịch vụ ngoài.</p></div><span class="live-dot">LIVE</span></div>
 <div class="metrics-live-grid">
 <div class="panel-card metric-live"><span>RAM</span><strong data-monitor-value="memory"><?= (int)$data['current']['memory']?>%</strong><div class="mini-progress"><i data-monitor-bar="memory" style="width:<?= (int)$data['current']['memory']?>%"></i></div></div>
 <div class="panel-card metric-live"><span>Storage</span><strong data-monitor-value="storage"><?= (int)$data['current']['storage']?>%</strong><div class="mini-progress"><i data-monitor-bar="storage" style="width:<?= (int)$data['current']['storage']?>%"></i></div></div>

@@ -1,5 +1,5 @@
-<?php $title='Unified Core · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
-<div class="page-head service-pro-head"><div><p class="eyebrow">System Core</p><h1>Unified System Core</h1><p>Một nguồn trạng thái thống nhất cho Service Manager, Guardian, Diagnostics, Terminal và Dashboard.</p></div><div class="head-actions"><button type="button" class="btn btn-secondary" data-service-refresh>Làm mới</button><form method="post" action="/services/restart-all" data-confirm="Khởi động lại toàn bộ dịch vụ đã cài?" data-action-form><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><button class="btn btn-primary">Restart All</button></form></div></div>
+<?php $title='Dịch vụ · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
+<div class="page-head service-pro-head"><div><p class="eyebrow">Dịch vụ</p><h1>Dịch vụ hệ thống</h1><p>Trạng thái và điều khiển Nginx, PHP Engine, SSH, Redis và MariaDB trên máy.</p></div><div class="head-actions"><button type="button" class="btn btn-secondary" data-service-refresh>Làm mới</button><form method="post" action="/services/restart-all" data-confirm="Khởi động lại toàn bộ dịch vụ đã cài?" data-action-form><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><button class="btn btn-primary">Khởi động lại tất cả</button></form></div></div>
 <?php if(!empty($flash)):?><div class="alert <?=($flash['type']??'')==='success'?'alert-success':'alert-error'?>" data-flash-toast="<?=($flash['type']??'')==='success'?'success':'error'?>" hidden><pre class="flash-pre"><?=tms_h($flash['message']??'')?></pre></div><?php endif;?>
 <div class="service-summary-grid" data-service-summary>
 <article class="panel-card service-summary-card"><span>Tổng dịch vụ</span><strong data-service-total><?=tms_h((string)$summary['total'])?></strong></article>
@@ -20,7 +20,7 @@
 <p class="service-health-message" data-service-health><?=tms_h($service['health']['message'])?></p>
 <div class="service-actions">
 <?php foreach(['start'=>'Start','restart'=>'Restart','stop'=>'Stop'] as $act=>$label):?>
-<form method="post" action="/services/action" data-action-form <?=$act==='stop'?'data-confirm="Dừng dịch vụ '.$service['name'].'?"':''?>><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="id" value="<?=tms_h($service['id'])?>"><input type="hidden" name="action" value="<?=$act?>"><button class="btn <?=$act==='stop'?'btn-danger-soft':'btn-secondary'?>" <?=$service['installed']?'':'disabled'?>><?=$label?></button></form>
+<form method="post" action="/services/action" data-action-form <?=$act==='stop'?'data-confirm="Dừng dịch vụ '.$service['name'].'? Website và tính năng phụ thuộc dịch vụ này sẽ ngừng hoạt động cho đến khi bật lại."':''?>><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><input type="hidden" name="id" value="<?=tms_h($service['id'])?>"><input type="hidden" name="action" value="<?=$act?>"><button class="btn <?=$act==='stop'?'btn-danger-outline':'btn-secondary'?>" <?=$service['installed']?'':'disabled'?>><?=$label?></button></form>
 <?php endforeach;?>
 </div>
 <div class="service-pro-secondary">

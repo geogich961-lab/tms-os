@@ -1,5 +1,5 @@
-<?php $title='Database · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
-<div class="page-head"><div><p class="eyebrow">Database Manager · <?=tms_h(($driver ?? 'SQLite'))?></p><h1>Database</h1></div><?php if($driver==='SQLite'):?><button class="btn btn-primary" data-modal-open="db-modal">+ Tạo database</button><?php endif;?></div>
+<?php $title='Cơ sở dữ liệu · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
+<div class="page-head"><div><p class="eyebrow">Cơ sở dữ liệu · <?=tms_h(($driver ?? 'SQLite'))?></p><h1>Cơ sở dữ liệu</h1></div><?php if($driver==='SQLite'):?><button class="btn btn-primary" data-modal-open="db-modal">+ Tạo cơ sở dữ liệu</button><?php endif;?></div>
 <?php if($flash):?><div data-flash-toast="<?=$flash['type']==='success'?'success':'error'?>" hidden><?=nl2br(tms_h((string)$flash['message']))?></div><?php endif;?>
 <?php if($error):?><div class="alert alert-error"><?=tms_h($error)?></div><?php endif;?>
 
@@ -9,7 +9,7 @@
     <div class="navdb-sidebar-head"><span>Danh sách database</span><button type="button" class="btn btn-ghost btn-small" id="navdb-refresh-sb" title="Làm mới danh sách">↻</button></div>
     <div class="navdb-db-list" id="navdb-db-list"></div>
     <div class="navdb-db-actions">
-      <button type="button" class="btn btn-secondary btn-block" id="navdb-create-db-btn" style="display:none">+ Tạo database</button>
+      <button type="button" class="btn btn-secondary btn-block" id="navdb-create-db-btn" style="display:none">+ Tạo cơ sở dữ liệu</button>
     </div>
   </aside>
 

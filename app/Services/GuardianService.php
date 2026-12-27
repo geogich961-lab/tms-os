@@ -23,9 +23,16 @@ final class GuardianService
 
     public function dashboard(): array
     {
+        $state=$this->state();
         return [
-            'running'=>$this->running(),
-            'pid'=>$this->pid(),
+            'running'=>$state['running'],
+            'state'=>$state['state'],
+            'pid'=>$state['pid'],
+            'pid_source'=>$state['pid_source'],
+            'heartbeat_at'=>$state['heartbeat_at'],
+            'heartbeat_age'=>$state['heartbeat_age'],
+            'data_stale'=>$state['data_stale'],
+            'checked_at'=>$state['checked_at'],
             'config'=>$this->config(),
             'status'=>$this->status(),
             'events'=>$this->events(80),
@@ -81,9 +88,16 @@ final class GuardianService
 
     public function api(): array
     {
+        $state=$this->state();
         return [
-            'running'=>$this->running(),
-            'pid'=>$this->pid(),
+            'running'=>$state['running'],
+            'state'=>$state['state'],
+            'pid'=>$state['pid'],
+            'pid_source'=>$state['pid_source'],
+            'heartbeat_at'=>$state['heartbeat_at'],
+            'heartbeat_age'=>$state['heartbeat_age'],
+            'data_stale'=>$state['data_stale'],
+            'checked_at'=>$state['checked_at'],
             'status'=>$this->status(),
             'events'=>$this->events(20),
             'repair_count_hour'=>$this->repairCountHour(),
@@ -136,6 +150,64 @@ final class GuardianService
         if(is_file($file))return;
         file_put_contents($file,"ENABLED=1\nINTERVAL=30\nAUTO_REPAIR=1\nCHECK_PANEL=1\nCHECK_WEBSITE=1\nCHECK_DATABASE=1\nCHECK_TUNNEL=1\nCHECK_CRON=1\nMAX_REPAIRS_PER_HOUR=6\n",LOCK_EX);
         @chmod($file,0600);
+    }
+
+    /**
+     * V17.1.21: trạng thái Guardian theo nhiều tín hiệu, không chỉ /proc.
+     * Sự cố 27/12/2026: trang Guardian báo "đã dừng", PID trống trong khi
+     * daemon chạy thật và pidfile đúng. Lớp cũ chỉ tin một tín hiệu duy
+     * nhất là đọc được /proc/PID/cmdline khớp "tms-guardian.sh daemon";
+     * trên Android/Termux việc đọc cmdline của tiến trình khác có thể
+     * thất bại (quyền/SELinux) hoặc daemon đang trong cửa sổ khởi động
+     * lại sau cập nhật, và mọi trường hợp đều bị báo sai thành "đã dừng".
+     * Nay kết hợp thêm nhịp tim guardian-status.json (daemon ghi lại mỗi
+     * chu kỳ kiểm tra): nhịp tim còn tươi thì daemon chắc chắn còn sống,
+     * kể cả khi không đọc được cmdline; dữ liệu cũ/không đọc được thì báo
+     * rõ là chưa xác minh thay vì khẳng định đã dừng.
+     */
+    private function state(): array
+    {
+        $now=time();
+        $interval=max(15,(int)($this->config()['INTERVAL']??30));
+        $freshWindow=max(90,$interval*3);
+        $heartbeatAt='';$heartbeatAge=null;
+        $raw=@json_decode((string)@file_get_contents($this->state.'/guardian-status.json'),true);
+        if(is_array($raw)&&!empty($raw['updated_at'])){
+            $ts=strtotime((string)$raw['updated_at']);
+            if($ts!==false){$heartbeatAt=(string)$raw['updated_at'];$heartbeatAge=max(0,$now-$ts);}
+        }
+        $heartbeatFresh=$heartbeatAge!==null&&$heartbeatAge<=$freshWindow;
+        $pid=$this->pid();
+        $pidSource=$pid!==''?'cmdline':'';
+        $pidfilePid=trim((string)@file_get_contents($this->state.'/guardian.pid'));
+        if($pid===''&&preg_match('/^\d+$/',$pidfilePid)&&is_dir('/proc/'.$pidfilePid)&&$heartbeatFresh){
+            // Không đọc/xác minh được cmdline nhưng tiến trình trong
+            // pidfile còn tồn tại và nhịp tim còn tươi: daemon đang chạy.
+            $pid=$pidfilePid;$pidSource='heartbeat';
+        }
+        if($pid!==''){
+            $state='running';
+        }elseif($heartbeatFresh){
+            // Nhịp tim còn tươi mà không tìm thấy PID: daemon vừa ghi
+            // trạng thái nên còn sống, chỉ chưa xác minh được PID.
+            $state='running-unverified';
+        }elseif($heartbeatAge===null){
+            // Không có dữ liệu nhịp tim để đối chiếu: chưa xác minh được,
+            // không khẳng định đã dừng.
+            $state='unknown';
+        }else{
+            $state='stopped';
+        }
+        return [
+            'running'=>$state==='running'||$state==='running-unverified',
+            'state'=>$state,
+            'pid'=>$pid,
+            'pid_source'=>$pidSource,
+            'heartbeat_at'=>$heartbeatAt,
+            'heartbeat_age'=>$heartbeatAge,
+            'data_stale'=>!$heartbeatFresh,
+            'checked_at'=>date('H:i:s d/m/Y',$now),
+        ];
     }
 
     private function running(): bool

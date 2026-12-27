@@ -684,14 +684,17 @@ if(document.querySelector('[data-service-alert]')){
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const render = (data) => {
     document.querySelectorAll('[data-guardian-value]').forEach(el => { const k=el.dataset.guardianValue; el.textContent=data.status?.[k] ?? '—'; });
-    document.querySelectorAll('[data-guardian-bool]').forEach(el => { const k=el.dataset.guardianBool; el.textContent=data.status?.[k] ? 'Khỏe' : 'Lỗi'; });
-    const running=document.querySelector('[data-guardian-running]'); if(running){running.textContent=data.running?'Guardian đang chạy':'Guardian đã dừng';running.classList.toggle('running',!!data.running);}
+    document.querySelectorAll('[data-guardian-bool]').forEach(el => { const k=el.dataset.guardianBool; const val=data.status?.[k]; el.textContent=val===null||val===undefined?'Không dùng':(val?'Khỏe':(k==='mariadb'?'Dừng':'Lỗi')); });
+    const running=document.querySelector('[data-guardian-running]'); if(running){const labels={'running':'Guardian đang chạy','running-unverified':'Guardian đang chạy (chưa xác minh PID)','unknown':'Chưa xác minh được trạng thái','stopped':'Guardian đã dừng'};running.textContent=labels[data.state]||(data.running?'Guardian đang chạy':'Guardian đã dừng');running.classList.toggle('running',!!data.running);}
+    const stale=document.querySelector('[data-guardian-stale]'); if(stale)stale.hidden=!data.data_stale;
+    const checked=document.querySelector('[data-guardian-checked]'); if(checked&&data.checked_at)checked.textContent=data.checked_at;
+    const hb=document.querySelector('[data-guardian-heartbeat]'); if(hb)hb.textContent=data.heartbeat_at||'Chưa có';
     const count=document.querySelector('[data-guardian-repair-count]'); if(count)count.textContent=data.repair_count_hour ?? 0;
     const pidEl=document.querySelector('[data-guardian-pid]'); if(pidEl)pidEl.textContent=data.pid || '—';
     const updated=document.querySelector('[data-guardian-updated]'); if(updated)updated.textContent='Cập nhật: '+(data.status?.updated_at || 'Chưa có');
     const box=document.querySelector('[data-guardian-events]'); if(box&&Array.isArray(data.events)) box.innerHTML=data.events.length?data.events.map(e=>`<div class="guardian-event guardian-${esc(e.level||'info')}"><span>${esc(new Date(e.time).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit'}))}</span><strong>${esc(String(e.service||'').toUpperCase())}</strong><p>${esc(e.message||'')}</p></div>`).join(''):'<p class="muted">Chưa có sự kiện Guardian.</p>';
   };
-  const refresh=()=>fetch('/api/guardian',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(render).catch(()=>{});
+  const refresh=()=>fetch('/api/guardian',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(render).catch(()=>{const stale=document.querySelector('[data-guardian-stale]');if(stale){stale.hidden=false;stale.textContent='Không đọc được dữ liệu Guardian mới nhất. Đang hiển thị trạng thái của lần kiểm tra trước, có thể đã cũ.';}});
   setInterval(refresh,15000);
 })();
 

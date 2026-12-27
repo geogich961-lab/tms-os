@@ -5,7 +5,7 @@ require dirname(__DIR__) . '/layouts/header.php';
 ?>
 <div class="page-head explorer-page-head">
     <div>
-        <p class="eyebrow">TMS Explorer</p>
+        <p class="eyebrow">Tệp tin</p>
         <h1>Thùng rác</h1>
     </div>
     <div class="explorer-head-actions">
@@ -13,7 +13,7 @@ require dirname(__DIR__) . '/layouts/header.php';
         <?php if(!empty($items)):?>
         <form method="post" action="/files/trash/empty" data-confirm="Dọn sạch thùng rác? Các mục sẽ bị xóa vĩnh viễn, không thể khôi phục.">
             <input type="hidden" name="csrf" value="<?=tms_h($csrf)?>">
-            <button class="btn btn-danger-soft" type="submit">Dọn sạch</button>
+            <button class="btn btn-danger-outline" type="submit">Dọn sạch</button>
         </form>
         <?php endif;?>
     </div>
@@ -48,7 +48,7 @@ require dirname(__DIR__) . '/layouts/header.php';
                     <form method="post" action="/files/trash/delete" data-confirm="Xóa vĩnh viễn &quot;<?=tms_h($it['name'])?>&quot;? Không thể khôi phục.">
                         <input type="hidden" name="csrf" value="<?=tms_h($csrf)?>">
                         <input type="hidden" name="id" value="<?=tms_h($it['id'])?>">
-                        <button class="btn btn-danger-soft btn-small" type="submit">Xóa vĩnh viễn</button>
+                        <button class="btn btn-danger-outline btn-small" type="submit">Xóa vĩnh viễn</button>
                     </form>
                 </div>
             </div>

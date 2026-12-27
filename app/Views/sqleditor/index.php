@@ -1,5 +1,5 @@
-<?php $title='SQL Editor · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
-<div class="page-head"><div><p class="eyebrow">SQL Editor · <?=tms_h(($driver ?? 'SQLite'))?></p><h1>SQL Editor</h1></div></div>
+<?php $title='Trình soạn SQL · TMS OS';$showShell=true;require dirname(__DIR__).'/layouts/header.php';?>
+<div class="page-head"><div><p class="eyebrow">Cơ sở dữ liệu · <?=tms_h(($driver ?? 'SQLite'))?></p><h1>Trình soạn SQL</h1></div></div>
 <?php if($error):?><div class="alert alert-error" data-flash-toast="<?=($flash['type']??'')==='success'?'success':'error'?>" hidden><?=tms_h($error)?></div><?php endif;?>
 <div class="sql-layout">
 <aside class="sql-sidebar table-card">
