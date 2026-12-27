@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.25] — 2026-12-27
+
+V17.1.25: Nâng cấp trang Tệp tin kiểu aaPanel. Danh sách dạng bảng cột Tên/Dung lượng/Quyền/Ngày sửa bấm sắp xếp được, chuyển xem Danh sách/Lưới nhớ lựa chọn, dung lượng thư mục tính theo yêu cầu có giới hạn và cache ngắn, panel Thuộc tính kèm sao chép đường dẫn, chọn tất cả kèm tổng dung lượng đã chọn, tải xuống hàng loạt thành ZIP tạm, menu thao tác đủ Mở/Sửa/Xem trước/Tải xuống/Giải nén/Tạo ZIP/Sao chép/Di chuyển/Đổi tên/Phân quyền/Thuộc tính/Xóa theo loại file, tổng số mục và dung lượng thư mục hiện tại. Giữ nguyên phạm vi an toàn Websites/Backups/Logs, chống path traversal, tương thích điện thoại.
+- Bảng cột sắp xếp được và xem Danh sách/Lưới nhớ lựa chọn.
+- Dung lượng thư mục theo yêu cầu, panel Thuộc tính, chọn tất cả kèm tổng dung lượng.
+- Tải xuống hàng loạt ZIP tạm, menu thao tác đủ theo loại file.
+
 ## [17.1.24] — 2026-12-27
 
 V17.1.24: Sửa bố cục trang Cơ sở dữ liệu. Trình duyệt bảng không còn hiện mặc định dưới danh sách (trước đây cột bảng kéo dài xuống còn vùng dữ liệu trống); chỉ khi bấm Duyệt dữ liệu ở một cơ sở dữ liệu mới mở khung duyệt toàn chiều rộng của đúng cơ sở dữ liệu đó, cột trái chỉ liệt kê bảng của nó kèm tìm bảng, vùng dữ liệu bên phải hiện hướng dẫn khi chưa chọn bảng và có nút Đóng quay về danh sách. Giữ nguyên duyệt/sửa dòng, tạo, sao lưu, xuất, nhập, xóa và Trình soạn SQL. Tương thích điện thoại một cột, nút bấm lớn, dữ liệu cuộn ngang trong khung.
