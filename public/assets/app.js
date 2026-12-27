@@ -718,3 +718,23 @@ if(document.querySelector('[data-service-alert]')){
     if (empty) empty.hidden = shown !== 0;
   });
 })();
+
+// ===== Cơ sở dữ liệu: tìm kiếm lọc theo tên/website =====
+(() => {
+  const input = document.querySelector('[data-database-search]');
+  if (!input) return;
+  const rows = [...document.querySelectorAll('[data-database-row]')];
+  const count = document.querySelector('[data-database-count]');
+  const empty = document.querySelector('[data-database-empty]');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach(row => {
+      const match = !q || (row.dataset.search || '').includes(q);
+      row.hidden = !match;
+      if (match) shown++;
+    });
+    if (count) count.textContent = shown + '/' + rows.length + ' cơ sở dữ liệu';
+    if (empty) empty.hidden = shown !== 0;
+  });
+})();

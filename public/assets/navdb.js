@@ -144,6 +144,10 @@
       tmsToast('Đã làm mới danh sách database.','info');
     }catch(e){tmsToast(String(e.message),'error');}
   });
+  document.querySelectorAll('[data-browse-db]').forEach(btn=>btn.addEventListener('click',()=>{
+    pickDb(btn.dataset.browseDb);
+    document.getElementById('database-explorer')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }));
   $('navdb-create-db-btn').addEventListener('click',()=>document.querySelector('[data-modal-open="db-modal"]')?.click());
 
   // ===== Open table =====

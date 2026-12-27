@@ -2575,3 +2575,29 @@ small{font-size:.85rem}
   .website-detail-section .inline-port-form{grid-template-columns:minmax(0,1fr) auto}
   .website-detail-section .inline-port-form .btn{width:auto}
 }
+
+/* V17.1.23: trang Cơ sở dữ liệu kiểu aaPanel — hàng thấp, thao tác từng mục */
+.database-panel{margin:0 0 16px}
+.database-list{display:grid;gap:12px}
+.database-row{padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;overflow:hidden}
+.database-row[hidden]{display:none}
+.database-row-main{min-width:0;display:grid;gap:5px}
+.database-path{overflow-wrap:anywhere;min-width:0;color:var(--muted)}
+.database-row-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}
+.database-row-actions .btn{min-height:44px;display:inline-flex;align-items:center}
+.database-row-actions form{margin:0}
+.database-import>summary{list-style:none;cursor:pointer}
+.database-import>summary::-webkit-details-marker{display:none}
+.database-import-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.database-import-form input[type=file]{max-width:100%;min-height:44px}
+.database-mariadb{padding:16px 18px;margin:0 0 16px}
+.database-mariadb h2{margin:0 0 6px;font-size:1.05rem}
+.database-mariadb .btn{min-height:44px;display:inline-flex;align-items:center}
+@media (max-width:760px){
+  .database-row{grid-template-columns:minmax(0,1fr);padding:14px}
+  .database-row-actions{justify-content:stretch}
+  .database-row-actions>*{flex:1 1 30%}
+  .database-row-actions .btn{width:100%;justify-content:center;padding-inline:8px}
+  .database-import-form{flex-direction:column}
+  .database-import-form .btn{width:100%}
+}

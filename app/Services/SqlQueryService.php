@@ -27,50 +27,22 @@ final class SqlQueryService
         return $this->driver;
     }
 
-    /** Danh sách database SQLite hiển thị trong editor (name → hiển thị; dùng db_key). */
+    /** Danh sách database SQLite hiển thị trong editor (name → hiển thị; dùng db_key).
+     *  V17.1.23: dùng chung quét của DatabaseService (toàn thư mục website, xác minh
+     *  header SQLite) để Trình soạn SQL và trang Cơ sở dữ liệu thấy cùng danh sách. */
     public function sqliteList(): array
     {
         $items = [];
-        $dir = $this->home . '/.tms-os/data/db';
-        if (is_dir($dir)) {
-            foreach (scandir($dir) ?: [] as $f) {
-                if ($f === '.' || $f === '..' || !is_file($dir . '/' . $f)) {
-                    continue;
-                }
-                $ext = strtolower((string)pathinfo($f, PATHINFO_EXTENSION));
-                if (!in_array($ext, ['sqlite3', 'sqlite', 'db'], true)) {
-                    continue;
-                }
-                $items[] = [
-                    'db_key' => 'm__' . pathinfo($f, PATHINFO_FILENAME),
-                    'name' => pathinfo($f, PATHINFO_FILENAME) . ' (TMS OS)',
-                    'path' => $dir . '/' . $f,
-                    'site' => '',
-                ];
-            }
+        foreach ((new DatabaseService())->allSqlite() as $item) {
+            $items[] = [
+                'db_key' => $item['db_key'],
+                'name' => $item['name'] . ' (' . ($item['site'] !== '' ? $item['site'] : 'TMS OS') . ')',
+                'path' => $item['path'],
+                'site' => $item['site'],
+                'source' => $item['source'],
+                'size' => $item['size'],
+            ];
         }
-        $sitesDir = $this->home . '/websites';
-        $skipDirs = ['node_modules', 'vendor', '.git', 'cache', 'tmp', 'storage'];
-        if (is_dir($sitesDir)) {
-            foreach (scandir($sitesDir) ?: [] as $site) {
-                if ($site === '.' || $site === '..' || !is_dir($sitesDir . '/' . $site)) {
-                    continue;
-                }
-                $publicRoot = $sitesDir . '/' . $site . '/public';
-                if (!is_dir($publicRoot)) {
-                    continue;
-                }
-                foreach ($this->findSqliteFiles($publicRoot, 3, $skipDirs) as $f) {
-                    $items[] = [
-                        'db_key' => 'w__' . $site . '__' . md5($f),
-                        'name' => pathinfo($f, PATHINFO_FILENAME) . ' (' . $site . ')',
-                        'path' => $f,
-                        'site' => $site,
-                    ];
-                }
-            }
-        }
-        usort($items, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
         return $items;
     }
 
@@ -398,43 +370,6 @@ final class SqlQueryService
             throw new RuntimeException('Đường dẫn database không hợp lệ.');
         }
         return $real;
-    }
-
-    private function findSqliteFiles(string $dir, int $maxDepth, array $skipDirs): array
-    {
-        $found = [];
-        if (!is_dir($dir) || $maxDepth < 0) {
-            return $found;
-        }
-        foreach (scandir($dir) ?: [] as $f) {
-            if ($f === '.' || $f === '..') {
-                continue;
-            }
-            $p = $dir . '/' . $f;
-            if (is_dir($p)) {
-                if (in_array($f, $skipDirs, true)) {
-                    continue;
-                }
-                foreach ($this->findSqliteFiles($p, $maxDepth - 1, $skipDirs) as $foundFile) {
-                    $found[] = $foundFile;
-                }
-                continue;
-            }
-            $ext = strtolower((string)pathinfo($f, PATHINFO_EXTENSION));
-            if (!in_array($ext, ['sqlite3', 'sqlite', 'db'], true)) {
-                continue;
-            }
-            $size = (int)@filesize($p);
-            if ($size === 0) {
-                $found[] = $p;
-                continue;
-            }
-            $head = (string)@file_get_contents($p, false, null, 0, 15);
-            if ($head !== '' && str_starts_with($head, 'SQLite format 3')) {
-                $found[] = $p;
-            }
-        }
-        return $found;
     }
 
     /** Chạy lệnh có timeout bằng proc_open + stream_select. */
