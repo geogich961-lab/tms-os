@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.21] — 2026-12-27
+
+V17.1.21: Giao diện kiểu aaPanel, giữ màu đỏ chuyển sắc đặc trưng của TMS-OS. Menu gộp từ 19 xuống 12 mục tiếng Việt, trang con vào qua tab phụ, mọi đường dẫn cũ giữ nguyên. Sửa trang Guardian báo sai trạng thái: nay đối chiếu thêm nhịp tim daemon, hiện đúng PID và thời điểm kiểm tra, dữ liệu cũ có cảnh báo rõ thay vì báo đã dừng. Nút nguy hiểm tách riêng viền đỏ đậm kèm xác nhận hậu quả, tiêu đề trang thống nhất tiếng Việt, chữ phụ tương phản rõ hơn. Chỉ thay đổi lớp giao diện và cách đọc trạng thái, không đổi cơ chế chạy dịch vụ.
+- Menu 12 mục kiểu aaPanel, toàn bộ tiếng Việt, tab phụ cho trang con, giữ nguyên mọi route cũ.
+- Guardian báo đúng trạng thái theo nhịp tim daemon, hiện PID và thời điểm kiểm tra, cảnh báo khi dữ liệu cũ.
+- Nút nguy hiểm viền đỏ đậm tách khỏi nút chính, xác nhận kèm hậu quả; tiêu đề trang thống nhất, chữ phụ dễ đọc hơn.
+
 ## [17.1.20] — 2026-12-26
 
 V17.1.20: Hoàn thiện kênh cập nhật dự phòng CDN. Đo thực tế cho thấy dịch vụ phân giải của jsDelivr trả về số phiên bản mới nhất chứ không phải mã commit, nên panel nay đọc thông tin bản phát hành theo thẻ phiên bản và gốc nhánh gương update-mirror, rồi tải gói từ thư mục phiên bản trên gương. Nhờ vậy bấm Kiểm tra cập nhật trong panel vẫn hoạt động kể cả khi mạng chặn toàn bộ GitHub, checksum SHA-256 vẫn bắt buộc khớp.
