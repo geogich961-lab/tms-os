@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.25","build":"20261227-v17.1.25","channel":"stable","version_visible_to_user":true,
-  "released_at":"2026-12-27","name":"TMS OS V17.1.25","version":"17.1.25",
-  "notes":"V17.1.25: Nâng cấp trang Tệp tin kiểu aaPanel. Danh sách dạng bảng cột Tên/Dung lượng/Quyền/Ngày sửa bấm sắp xếp được, chuyển xem Danh sách/Lưới nhớ lựa chọn, dung lượng thư mục tính theo yêu cầu có giới hạn và cache ngắn, panel Thuộc tính kèm sao chép đường dẫn, chọn tất cả kèm tổng dung lượng đã chọn, tải xuống hàng loạt thành ZIP tạm, menu thao tác đủ Mở/Sửa/Xem trước/Tải xuống/Giải nén/Tạo ZIP/Sao chép/Di chuyển/Đổi tên/Phân quyền/Thuộc tính/Xóa theo loại file, tổng số mục và dung lượng thư mục hiện tại. Giữ nguyên phạm vi an toàn Websites/Backups/Logs, chống path traversal, tương thích điện thoại.",
-  "features":["Bảng cột sắp xếp được và xem Danh sách/Lưới nhớ lựa chọn.","Dung lượng thư mục theo yêu cầu, panel Thuộc tính, chọn tất cả kèm tổng dung lượng.","Tải xuống hàng loạt ZIP tạm, menu thao tác đủ theo loại file."],
-  "checksum_sha256":"aff785b25a6080abf5c6502d73301c00c1d5fa0a2cad226a85aa8760e89cd58a","build_date":"2026-12-27","version_display":"TMS OS V17.1.25",
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.26","build":"20261227-v17.1.26","channel":"stable","version_visible_to_user":true,
+  "released_at":"2026-12-27","name":"TMS OS V17.1.26","version":"17.1.26",
+  "notes":"V17.1.26: Sửa lỗi xem trước tệp trong Tệp tin. File văn bản/code (js, php, html, css, json, md, txt, log...) xem trước dạng văn bản cuộn trong khung kèm nút Sửa/Tải xuống, không còn bị render như ảnh vỡ. Ảnh, video, âm thanh, PDF xem đúng loại; loại không hỗ trợ hiện thông báo rõ kèm nút Tải xuống. Nội dung văn bản escape chống XSS, giới hạn 256 KB đầu kèm ghi chú cắt ngắn, tương thích điện thoại.",
+  "features":["Xem trước văn bản/code dạng cuộn, không còn ảnh vỡ với file js.","Ảnh/video/âm thanh/PDF xem đúng loại, loại lạ có thông báo + Tải xuống.","Escape XSS, cắt ngắn 256 KB kèm ghi chú, hộp thoại vừa điện thoại."],
+  "checksum_sha256":"70bb5327c86c0cf3f725847c1ae10c5a0465f611b2eb6ef8d534cffbc6aea72a","build_date":"2026-12-27","version_display":"TMS OS V17.1.26",
   "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-27"
 }

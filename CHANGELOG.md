@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.26] — 2026-12-27
+
+V17.1.26: Sửa lỗi xem trước tệp trong Tệp tin. File văn bản/code (js, php, html, css, json, md, txt, log...) xem trước dạng văn bản cuộn trong khung kèm nút Sửa/Tải xuống, không còn bị render như ảnh vỡ. Ảnh, video, âm thanh, PDF xem đúng loại; loại không hỗ trợ hiện thông báo rõ kèm nút Tải xuống. Nội dung văn bản escape chống XSS, giới hạn 256 KB đầu kèm ghi chú cắt ngắn, tương thích điện thoại.
+- Xem trước văn bản/code dạng cuộn, không còn ảnh vỡ với file js.
+- Ảnh/video/âm thanh/PDF xem đúng loại, loại lạ có thông báo + Tải xuống.
+- Escape XSS, cắt ngắn 256 KB kèm ghi chú, hộp thoại vừa điện thoại.
+
 ## [17.1.25] — 2026-12-27
 
 V17.1.25: Nâng cấp trang Tệp tin kiểu aaPanel. Danh sách dạng bảng cột Tên/Dung lượng/Quyền/Ngày sửa bấm sắp xếp được, chuyển xem Danh sách/Lưới nhớ lựa chọn, dung lượng thư mục tính theo yêu cầu có giới hạn và cache ngắn, panel Thuộc tính kèm sao chép đường dẫn, chọn tất cả kèm tổng dung lượng đã chọn, tải xuống hàng loạt thành ZIP tạm, menu thao tác đủ Mở/Sửa/Xem trước/Tải xuống/Giải nén/Tạo ZIP/Sao chép/Di chuyển/Đổi tên/Phân quyền/Thuộc tính/Xóa theo loại file, tổng số mục và dung lượng thư mục hiện tại. Giữ nguyên phạm vi an toàn Websites/Backups/Logs, chống path traversal, tương thích điện thoại.
