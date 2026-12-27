@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.23] — 2026-12-27
+
+V17.1.23: Làm lại trang Cơ sở dữ liệu kiểu aaPanel. Sửa quét SQLite: tìm mọi file cơ sở dữ liệu thật trong toàn bộ thư mục website (trước đây chỉ quét thư mục public nên trang trống dù máy có dữ liệu), xác minh header SQLite. Danh sách hàng gọn hiện tên, website sở hữu, dung lượng, số bảng, lần sửa gần nhất, kèm tìm kiếm và thao tác Duyệt dữ liệu/Sao lưu/Xuất file/Nhập file/Xóa cho từng mục; xóa và nhập đều sao lưu trước, chỉ thao tác trên file thuộc danh sách quét. Tạo cơ sở dữ liệu mới gắn website chọn sẵn. Khu MariaDB riêng báo rõ trạng thái tắt theo chế độ SQLite. Tương thích điện thoại, nhãn tiếng Việt.
+- Quét đúng mọi file SQLite thật trong thư mục website, xác minh header, hiện dung lượng/số bảng/lần sửa gần nhất.
+- Thao tác từng cơ sở dữ liệu: duyệt dữ liệu, sao lưu, xuất file, nhập file, xóa kèm xác nhận; sao lưu trước khi nhập/xóa.
+- Tạo cơ sở dữ liệu gắn website, khu MariaDB riêng, tìm kiếm lọc, tương thích điện thoại.
+
 ## [17.1.22] — 2026-12-27
 
 V17.1.22: Làm lại trang Website gọn kiểu aaPanel. Mỗi website còn một hàng thấp hiện tên, trạng thái, cổng, sức khỏe HTTP và địa chỉ chính; toàn bộ cài đặt (địa chỉ truy cập, thư mục gốc, tên miền, nạp lại/dừng/bật, bản chụp lưu, đổi cổng, xóa) nằm trong mục Chi tiết và cài đặt mở rộng từng website, không mất chức năng nào. Thêm ô tìm kiếm lọc theo tên/cổng, giao diện điện thoại xếp dọc không tràn ngang, nút bấm đủ lớn. Nhãn hiển thị thống nhất tiếng Việt. Chỉ thay đổi lớp giao diện, không đổi cơ chế chạy dịch vụ.
