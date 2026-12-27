@@ -2524,3 +2524,54 @@ html[data-theme="dark"] .btn-danger-outline{color:#ff8f96;border-color:#ff8f96;b
 .guardian-checked{font-size:.9rem;margin:0 0 14px}
 .alert-warning{background:var(--warning-soft);border:1px solid var(--warning);color:var(--text);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;font-size:.92rem}
 small{font-size:.85rem}
+
+/* V17.1.22: trang Website gọn kiểu aaPanel — hàng thấp, chi tiết mở rộng, tìm kiếm */
+.website-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.website-search{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0}
+.website-search-label{font-weight:700;font-size:.9rem;white-space:nowrap}
+.website-search input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:.95rem;min-height:44px}
+.website-search input:focus{border-color:var(--primary);box-shadow:0 0 0 3.5px var(--primary-soft-strong);outline:none}
+.website-count{color:var(--muted);font-size:.88rem;font-weight:600;white-space:nowrap}
+.website-list{display:grid;gap:12px}
+.website-row{padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;overflow:hidden}
+.website-row[hidden]{display:none}
+.website-row-main{min-width:0;display:grid;gap:5px}
+.website-row-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.website-row-title h2{margin:0;font-size:1.05rem;font-weight:750;overflow-wrap:anywhere}
+.website-row-meta{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;color:var(--text-2);font-size:.9rem;min-width:0}
+.website-main-url{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.website-row-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.website-row-actions .btn{min-height:44px}
+.website-details{grid-column:1/-1;border-top:1px solid var(--border);padding-top:6px}
+.website-details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;padding:9px 4px;font-weight:700;font-size:.92rem;color:var(--primary);min-height:44px}
+.website-details>summary::-webkit-details-marker{display:none}
+.website-details>summary::after{content:"▾";font-size:.85rem;transition:transform .15s ease}
+.website-details[open]>summary::after{transform:rotate(180deg)}
+.website-details-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:6px 22px;padding:4px 0 8px}
+.website-detail-section{min-width:0}
+.website-detail-section h3{margin:10px 0 4px;font-size:.92rem}
+.website-detail-section .local-domain-box{margin:6px 0}
+.website-detail-section .site-path{margin:6px 0}
+.website-detail-section .domain-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:6px}
+.website-detail-section .domain-form .btn{grid-column:1/-1}
+.website-detail-section .site-control-grid{margin-top:6px}
+.website-port-label{display:grid;gap:5px;font-size:.85rem;color:var(--muted);font-weight:700;min-width:0}
+.website-port-label input{padding:10px 11px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);min-height:44px;width:100%}
+.website-danger-zone{border:1px solid rgba(167,14,19,.35);border-radius:var(--radius);padding:4px 14px 12px;margin-top:10px}
+.website-danger-zone .delete-site-form{margin-top:8px;padding-top:10px}
+.website-empty{color:var(--muted);text-align:center;padding:26px 12px;margin:0}
+@media (max-width:760px){
+  .website-row{grid-template-columns:minmax(0,1fr);padding:14px}
+  .website-row-actions{justify-content:stretch}
+  .website-row-actions .btn{flex:1 1 0;padding-inline:8px}
+  .website-details-body{grid-template-columns:minmax(0,1fr)}
+  .website-detail-section .domain-form{grid-template-columns:minmax(0,1fr)}
+  .website-search-label{display:none}
+}
+@media (max-width:440px){
+  .website-row-meta{gap:4px 12px;font-size:.88rem}
+  .website-row-actions .btn{flex:1 1 30%}
+  .website-detail-section .site-control-grid{grid-template-columns:minmax(0,1fr)}
+  .website-detail-section .inline-port-form{grid-template-columns:minmax(0,1fr) auto}
+  .website-detail-section .inline-port-form .btn{width:auto}
+}

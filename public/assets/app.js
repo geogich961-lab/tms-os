@@ -698,3 +698,23 @@ if(document.querySelector('[data-service-alert]')){
   setInterval(refresh,15000);
 })();
 
+
+// ===== Website: tìm kiếm lọc theo tên/cổng =====
+(() => {
+  const input = document.querySelector('[data-website-search]');
+  if (!input) return;
+  const rows = [...document.querySelectorAll('[data-website-row]')];
+  const count = document.querySelector('[data-website-count]');
+  const empty = document.querySelector('[data-website-empty]');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach(row => {
+      const match = !q || (row.dataset.search || '').includes(q);
+      row.hidden = !match;
+      if (match) shown++;
+    });
+    if (count) count.textContent = q ? shown + '/' + rows.length + ' website' : rows.length + ' website';
+    if (empty) empty.hidden = shown !== 0;
+  });
+})();
