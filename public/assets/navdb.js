@@ -39,116 +39,87 @@
     filter:{col:'',op:'LIKE',val:''},
     search:'',
     ddls:{},              // cache CREATE TABLE
+    tablesByDb:{},        // cache danh sách bảng theo db_key
+    tableSearch:'',       // lọc bảng trong cột trái
   };
   const DB_URL=(k)=>'/api/sql';
 
-  // ===== Object Explorer =====
-  const dbListEl=$('navdb-db-list');
-  if(!dbListEl)return;
-  const renderExplorer=()=>{
-    const mng=state.dbs.filter(d=>d.source==='managed'||(!d.site&&!d.source));
-    const web=state.dbs.filter(d=>d.source==='website'&&d.site);
-    let html='';
-    const group=(label,items)=>{
-      html+=`<div class="navdb-group-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/></svg>${label}</div>`;
-      items.forEach((db,i)=>{
-        const i0=state.dbs.indexOf(db);
-        const isActive=state.openDb===db.db_key;
-        const open=isActive;
-        html+=`<div class="navdb-db-wrap" data-i="${i0}">
-          <button class="navdb-db-item${isActive?' active':''}" data-i="${i0}" type="button">
-            <span class="navdb-db-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
-            <span>${esc(db.name)}</span>
-            ${db.site?`<span class="navdb-chip">${esc(db.site)}</span>`:''}
-            ${db.size?`<span class="navdb-meta">${fmtSize(db.size)}</span>`:''}
-            <button class="navdb-db-toggle${open?' open':''}" data-toggle="${i0}" type="button" title="Mở rộng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
-          </button>
-          <div class="navdb-tables${open?'':' hidden'}" data-tree="${i0}">
-            <input class="navdb-search-tbl navdb-search" placeholder="Tìm bảng..." data-tbl-search="${i0}" data-tbl-db="${esc(db.db_key)}" type="text">
-            ${renderTree(db,open)}
-          </div>
-        </div>`;
-      });
-    };
-    if(mng.length)group('TMS OS',mng);
-    if(web.length)group('Website',web);
-    if(!state.dbs.length)html='<div class="navdb-empty-db" style="padding:10px 15px">Chưa có database nào.</div>';
-    dbListEl.innerHTML=html;
-    $('navdb-create-db-btn').style.display=(state.driver==='SQLite')?'':'none';
-  };
+  // ===== Trình duyệt bảng (chỉ mở khi bấm "Duyệt dữ liệu") =====
+  // V17.1.24: trước đây trình duyệt luôn hiện dưới danh sách và tự mở cơ sở
+  // dữ liệu đầu tiên, cột bảng kéo dài còn vùng dữ liệu trống. Nay ẩn mặc
+  // định; cột trái chỉ liệt kê bảng của đúng cơ sở dữ liệu đang duyệt.
+  const explorerEl=$('database-explorer');
+  const tableListEl=$('navdb-table-list');
+  if(!explorerEl||!tableListEl)return;
 
-  const renderTree=(db,open)=>{
-    const input=document.querySelector(`input[data-tbl-db="${db.db_key}"]`);
-    const q=input?input.value:'';
-    let tbls=state.tablesByDb&&state.tablesByDb[db.db_key]?state.tablesByDb[db.db_key]:[];
-    if(q)tbls=tbls.filter(t=>t.toLowerCase().includes(q.toLowerCase()));
-    if(!open)return '';
-    if(!state.tablesByDb||!(db.db_key in state.tablesByDb))return '<div class="navdb-empty-db">Đang tải bảng...</div>';
-    if(!tbls.length)return '<div class="navdb-empty-db">Không tìm thấy bảng nào.</div>';
-    return tbls.map(t=>`<button class="navdb-table-item${(state.openDb===db.db_key&&state.table===t)?' active':''}" data-db="${esc(db.db_key)}" data-tbl="${esc(t)}" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18"/><path d="M3 14h18"/></svg>${esc(t)}</button>`).join('');
+  const renderTables=()=>{
+    if(!state.openDb){tableListEl.innerHTML='';return;}
+    const tblsAll=state.tablesByDb[state.openDb];
+    if(!tblsAll){tableListEl.innerHTML='<div class="navdb-empty-db">Đang tải bảng…</div>';return;}
+    const q=state.tableSearch.trim().toLowerCase();
+    const tbls=q?tblsAll.filter(t=>t.toLowerCase().includes(q)):tblsAll;
+    if(!tbls.length){tableListEl.innerHTML=`<div class="navdb-empty-db">${q?'Không tìm thấy bảng nào khớp.':'Cơ sở dữ liệu này chưa có bảng nào.'}</div>`;return;}
+    tableListEl.innerHTML=tbls.map(t=>`<button class="navdb-table-item${state.table===t?' active':''}" data-tbl="${esc(t)}" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18"/><path d="M3 14h18"/></svg><span>${esc(t)}</span></button>`).join('');
   };
-
-  const fmtSize=(b)=>{b=Number(b)||0;if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';if(b<1073741824)return (b/1048576).toFixed(1)+' MB';return (b/1073741824).toFixed(2)+' GB';};
 
   const loadTablesForDb=async(dbKey)=>{
     try{
       const d=await get('/api/sql/tables?db_key='+encodeURIComponent(dbKey));
-      state.tablesByDb=state.tablesByDb||{};
       state.tablesByDb[dbKey]=Array.isArray(d?.tables)?d.tables:[];
-      renderExplorer();
-      // UX Navicat: database chỉ có 1 bảng thực tế → mở luôn bảng đó
-      const tbls=(state.tablesByDb[dbKey]||[]).filter(t=>t!=='sqlite_sequence'&&t!=='sqlite_stat1');
-      if(tbls.length===1&&state.openDb===dbKey){openTable(dbKey,tbls[0]);}
-    }catch(e){state.tablesByDb=state.tablesByDb||{};state.tablesByDb[dbKey]=[];tmsToast(String(e.message),'error');renderExplorer();}
+    }catch(e){state.tablesByDb[dbKey]=[];tmsToast(String(e.message),'error');}
+    if(state.openDb===dbKey)renderTables();
   };
 
-  // Chọn database
+  // Mở trình duyệt cho đúng một cơ sở dữ liệu.
   const pickDb=(dbKey)=>{
-    state.openDb=dbKey;state.table='';state.page=1;
-    $('navdb-empty').hidden=true;$('navdb-panel').hidden=true;
-    renderExplorer();
+    const db=state.dbs.find(d=>d.db_key===dbKey);
+    state.openDb=dbKey;state.table='';state.page=1;state.tableSearch='';
+    const searchEl=$('navdb-table-search');if(searchEl)searchEl.value='';
+    $('navdb-browser-title').textContent='Duyệt dữ liệu: '+(db?db.name:dbKey);
+    $('navdb-browser-subtitle').textContent=db
+      ? [db.site?('Website '+db.site):(state.driver==='SQLite'?'TMS OS quản lý':'MariaDB'), db.rel_path||''].filter(Boolean).join(' · ')
+      : '';
+    explorerEl.hidden=false;
+    $('navdb-empty').hidden=false;$('navdb-panel').hidden=true;
+    renderTables();
     loadTablesForDb(dbKey);
     $('navdb-export-name').value='';
-    const db=state.dbs.find(d=>d.db_key===dbKey);
     if(db&&db.name){
       const name=(db.source==='website'||db.site)?db.name.replace(/\s*\(.*?\)\s*$/,''):db.name;
       $('navdb-export-name').value=name;
     }
+    explorerEl.scrollIntoView({behavior:'smooth',block:'start'});
   };
 
-  dbListEl.addEventListener('click',(ev)=>{
-      const toggle=ev.target.closest('[data-toggle]');
-    if(toggle){
-      ev.stopPropagation();
-      const tree=dbListEl.querySelector(`div[data-tree="${toggle.dataset.toggle}"]`);
-      if(tree)tree.classList.toggle('hidden');
-      toggle.classList.toggle('open');
-      return;
-    }
-    const item=ev.target.closest('.navdb-db-item');
-    if(item){pickDb(item.dataset.i!==undefined?state.dbs[Number(item.dataset.i)].db_key:item.dataset.db);}
+  // Đóng trình duyệt, quay về danh sách cơ sở dữ liệu.
+  const closeBrowser=()=>{
+    const dbKey=state.openDb;
+    state.openDb='';state.table='';
+    explorerEl.hidden=true;
+    $('navdb-panel').hidden=true;$('navdb-empty').hidden=false;
+    renderTables();
+    const btn=dbKey?document.querySelector(`[data-browse-db="${CSS.escape(dbKey)}"]`):null;
+    if(btn){btn.scrollIntoView({behavior:'smooth',block:'center'});btn.focus({preventScroll:true});}
+  };
+  $('navdb-close').addEventListener('click',closeBrowser);
+
+  tableListEl.addEventListener('click',(ev)=>{
     const tbl=ev.target.closest('.navdb-table-item');
-    if(tbl){openTable(tbl.dataset.db,tbl.dataset.tbl);}
+    if(tbl&&state.openDb)openTable(state.openDb,tbl.dataset.tbl);
   });
-  dbListEl.addEventListener('input',(ev)=>{
-    const inp=ev.target.closest('[data-tbl-search]');
-    if(inp){renderExplorer();const n=$(inp.dataset.tblSearch?'navdb-tbl-s-0':'');}
+  $('navdb-table-search').addEventListener('input',(ev)=>{
+    state.tableSearch=ev.target.value;renderTables();
   });
   $('navdb-refresh-sb').addEventListener('click',async()=>{
-    try{
-      const d=await get('/api/sql/databases');
-      state.dbs=Array.isArray(d?.databases)?d.databases:state.dbs;
-      state.tablesByDb={};
-      if(state.openDb)await loadTablesForDb(state.openDb);
-      renderExplorer();
-      tmsToast('Đã làm mới danh sách database.','info');
-    }catch(e){tmsToast(String(e.message),'error');}
+    if(!state.openDb)return;
+    delete state.tablesByDb[state.openDb];
+    renderTables();
+    await loadTablesForDb(state.openDb);
+    tmsToast('Đã làm mới danh sách bảng.','info');
   });
   document.querySelectorAll('[data-browse-db]').forEach(btn=>btn.addEventListener('click',()=>{
     pickDb(btn.dataset.browseDb);
-    document.getElementById('database-explorer')?.scrollIntoView({behavior:'smooth',block:'start'});
   }));
-  $('navdb-create-db-btn').addEventListener('click',()=>document.querySelector('[data-modal-open="db-modal"]')?.click());
 
   // ===== Open table =====
   const openTable=async(dbKey,table)=>{
@@ -159,7 +130,7 @@
     document.querySelectorAll('.navdb-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='browse'));
     const db=state.dbs.find(d=>d.db_key===dbKey);
     $('navdb-breadcrumb').innerHTML=`${db?esc(db.name):''} <span class="muted">›</span> <strong>${esc(table)}</strong>`;
-    renderExplorer();
+    renderTables();
     $('navdb-export-name').value='';
     if(db){
       const name=(db.source==='website'||db.site)?db.name.replace(/\s*\(.*?\)\s*$/,''):db.name;
@@ -443,12 +414,6 @@
   });
 
   // ===== Init =====
-  if(state.dbs.length>0){
-    pickDb(state.dbs[0].db_key);
-    // Nếu có website db thì ưu tiên: mở db TMS OS đầu tiên (managed)
-    const first=state.dbs.find(d=>d.source==='managed'||!d.site);
-    if(first&&first.db_key!==state.dbs[0].db_key)pickDb(first.db_key);
-  }else{
-    $('navdb-db-list').innerHTML='<div class="navdb-empty-db" style="padding:10px 15px">Chưa có database nào. Bấm "+ Tạo database" để tạo.</div>';
-  }
+  // Trình duyệt ẩn mặc định, chỉ mở khi bấm "Duyệt dữ liệu" ở một hàng.
+  explorerEl.hidden=true;
 })();

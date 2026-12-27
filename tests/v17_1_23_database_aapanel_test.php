@@ -107,7 +107,7 @@ if (!str_contains($css, '.database-row') || !str_contains($css, '.database-row-a
 if (!str_contains($css, 'linear-gradient(45deg, #a70e13, #ed1d24, #a70e13)')) $fail('Mất đỏ chuyển sắc.');
 $js = $read('public/assets/app.js');
 if (!str_contains($js, 'data-database-search')) $fail('Thiếu JS lọc cơ sở dữ liệu.');
-if (!str_contains($read('config/app.php'), 'Platform V17.1.23')) $fail('Chưa bump V17.1.23.');
-if (!str_contains($read('public/service-worker.js'), 'tms-os-v17.1.23')) $fail('Service worker chưa bump V17.1.23.');
+if (!str_contains($read('config/app.php'), 'Platform V17.1.24')) $fail('Chưa bump V17.1.24.');
+if (!str_contains($read('public/service-worker.js'), 'tms-os-v17.1.24')) $fail('Service worker chưa bump V17.1.24.');
 
 echo "PASS: quét đúng 2 file SQLite thật trong website (loại file giả/vendor), hàng gọn + thao tác + tìm kiếm + MariaDB + CSS điện thoại.\n";

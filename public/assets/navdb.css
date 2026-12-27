@@ -1,10 +1,27 @@
 /* ==========================================================================
-   TMS OS V15.3.7 — Navicat-style Database Manager
+   TMS OS — Trình duyệt bảng cơ sở dữ liệu
+   V17.1.24: ẩn mặc định, chỉ mở khi bấm "Duyệt dữ liệu" ở một hàng;
+   khung thẻ toàn chiều rộng, cột trái chỉ chứa bảng của cơ sở dữ liệu
+   đang duyệt, vùng dữ liệu bên phải chiếm phần còn lại.
    ========================================================================== */
 
+.navdb-browser { padding: 16px 18px; margin: 0 0 16px; }
+.navdb-browser[hidden] { display: none !important; }
+.navdb-browser-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.navdb-browser-title { min-width: 0; }
+.navdb-browser-title h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.navdb-browser-title p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.navdb-browser-head .btn { min-height: 44px; display: inline-flex; align-items: center; }
 .navdb-layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
@@ -13,9 +30,13 @@
   top: calc(72px + env(safe-area-inset-top));
   max-height: calc(100vh - 90px);
   overflow-y: auto;
-  padding: 0;
+  padding: 0 0 8px;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
 }
 .navdb-sidebar-head {
   display: flex;
@@ -29,7 +50,7 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.navdb-sidebar-head .btn { min-height: 30px; padding: 4px 10px; }
+.navdb-sidebar-head .btn { min-height: 44px; min-width: 44px; padding: 4px 10px; }
 
 /* --- Object Explorer: database group + table tree --- */
 .navdb-db-list { flex: 1; padding: 4px 0 10px; }
@@ -95,7 +116,8 @@
   width: 100%;
   border: 0;
   background: none;
-  padding: 6px 15px 6px 34px;
+  padding: 6px 15px;
+  min-height: 44px;
   cursor: pointer;
   text-align: left;
   font-size: 0.85rem;
@@ -106,7 +128,7 @@
 .navdb-table-item.active { color: var(--primary); font-weight: 800; background: var(--primary-soft); }
 .navdb-table-item svg { width: 14px; height: 14px; color: var(--muted); flex: 0 0 auto; }
 .navdb-table-item.active svg { color: var(--primary); }
-.navdb-empty-db { padding: 6px 15px 6px 34px; color: var(--muted); font-size: 0.8rem; font-style: italic; }
+.navdb-empty-db { padding: 10px 15px; color: var(--muted); font-size: 0.8rem; font-style: italic; }
 .navdb-db-toggle {
   width: 18px;
   height: 18px;
@@ -124,6 +146,8 @@
 .navdb-search-tbl {
   margin: 2px 12px 6px;
   width: calc(100% - 24px);
+  min-height: 44px;
+  box-sizing: border-box;
 }
 
 /* --- Workspace --- */
@@ -215,7 +239,10 @@
 .navdb-msg { padding: 26px 10px; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .navdb-empty {
   text-align: center;
-  padding: 72px 24px;
+  padding: 40px 24px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   color: var(--muted);
 }
 .navdb-empty-icon {
@@ -350,12 +377,21 @@
 
 /* --- Mobile --- */
 @media (max-width: 760px) {
-  .navdb-layout { grid-template-columns: 1fr; }
-  .navdb-sidebar { position: static; max-height: none; }
+  .navdb-browser { padding: 14px; }
+  .navdb-browser-head .btn { flex: 1 1 auto; justify-content: center; }
+  .navdb-layout { grid-template-columns: minmax(0, 1fr); }
+  .navdb-sidebar { position: static; max-height: 320px; }
+  .navdb-table-item { min-height: 44px; }
+  .navdb-workspace { min-width: 0; }
   .navdb-tabs { margin-left: 0; width: 100%; justify-content: stretch; }
-  .navdb-tab { flex: 1; padding: 9px 8px; font-size: 0.82rem; }
+  .navdb-tab { flex: 1; min-height: 44px; padding: 9px 8px; font-size: 0.82rem; }
   .navdb-toolbar { gap: 8px; }
-  .navdb-search { min-width: 0; width: 100%; }
+  .navdb-search { min-width: 0; width: 100%; min-height: 44px; }
+  .navdb-tools .btn, .navdb-pager .btn { min-height: 44px; }
   .navdb-tools-right { width: 100%; justify-content: flex-end; }
   .navdb-tools-right .navdb-search { flex: 1; }
+  .navdb-table-wrap { overflow-x: auto; max-width: 100%; }
+  .navdb-filterbar, .navdb-sortbar { margin-inline: 0; }
+  .navdb-filterbar .btn, .navdb-select, .navdb-input { min-height: 44px; }
+  .navdb-pager { flex-wrap: wrap; }
 }
