@@ -28,10 +28,44 @@ final class WebsiteHealthService
         }
 
         $static = $this->probeStatic($port, $root);
-        if (($static['status'] ?? '') !== 'healthy') {
+        if (($static['status'] ?? '') === 'healthy') {
+            return $this->appHealth($name, $port, $path, [
+                'status' => 'healthy',
+                'http_status' => 0,
+                'reachable' => true,
+                'latency_ms' => (int)($static['latency_ms'] ?? 0),
+                'message' => 'Nginx đang phản hồi; app-health đang được kiểm tra nền.',
+                'checked_at' => date('c'),
+                'checked_ts' => time(),
+                'pending' => true,
+            ]);
+        }
+
+        // Website dạng ứng dụng (Node/proxy) có thể không có document root
+        // hoặc không phục vụ tms-health.txt, nên kiểm tra tĩnh thất bại
+        // không đồng nghĩa ứng dụng đã chết. Chỉ kết luận Ngoại tuyến ngay
+        // khi root tồn tại mà cổng thật sự không kết nối được; còn lại để
+        // app-health nền phân xử thay vì báo Ngoại tuyến oan.
+        $rootMissing = $root === '' || !is_dir($root);
+        if (!$rootMissing && empty($static['reachable'])) {
             return $static;
         }
 
+        return $this->appHealth($name, $port, $path, [
+            'status' => 'warning',
+            'http_status' => (int)($static['http_status'] ?? 0),
+            'reachable' => !empty($static['reachable']),
+            'latency_ms' => (int)($static['latency_ms'] ?? 0),
+            'message' => 'Kiểm tra tĩnh chưa đạt (' . (string)($static['message'] ?? 'không rõ') . '); đang kiểm tra ứng dụng nền.',
+            'checked_at' => date('c'),
+            'checked_ts' => time(),
+            'pending' => true,
+        ]);
+    }
+
+    /** Đọc app-health cache và xếp worker nền làm mới khi cache thiếu/cũ. */
+    private function appHealth(string $name, int $port, string $path, array $pendingResult): array
+    {
         $cache = $this->readCache($name);
         $fresh = $cache !== []
             && (int)($cache['port'] ?? 0) === $port
@@ -49,16 +83,7 @@ final class WebsiteHealthService
             return $cache;
         }
 
-        return [
-            'status' => 'healthy',
-            'http_status' => 0,
-            'reachable' => true,
-            'latency_ms' => (int)($static['latency_ms'] ?? 0),
-            'message' => 'Nginx đang phản hồi; app-health đang được kiểm tra nền.',
-            'checked_at' => date('c'),
-            'checked_ts' => time(),
-            'pending' => true,
-        ];
+        return $pendingResult;
     }
 
     /** Chỉ worker nền gọi để kiểm tra HTTP app thật. */

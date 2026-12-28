@@ -8,6 +8,7 @@ final class MonitoringService
 {
     private string $file;
     private string $cacheFile;
+    private string $batteryCacheFile;
 
     public function __construct(private SystemService $system)
     {
@@ -15,6 +16,7 @@ final class MonitoringService
         @mkdir($home . '/.tms-os', 0700, true);
         $this->file = $home . '/.tms-os/monitoring.json';
         $this->cacheFile = $home . '/.tms-os/monitoring-current.json';
+        $this->batteryCacheFile = $home . '/.tms-os/battery-current.json';
     }
 
     public function snapshot(bool $force = false): array
@@ -77,7 +79,7 @@ final class MonitoringService
                 'history' => $this->history(),
                 'services' => [],
                 'details' => [
-                    'battery' => ['percentage' => null, 'status' => 'Lỗi đọc dữ liệu', 'health' => '', 'temperature' => null, 'current' => ''],
+                    'battery' => self::unknownBattery(),
                     'temperature' => null,
                     'network' => ['rx_mb' => 0.0, 'tx_mb' => 0.0, 'rx_bytes' => 0, 'tx_bytes' => 0],
                     'processes' => 0,
@@ -156,45 +158,149 @@ final class MonitoringService
         }
     }
 
+    /**
+     * Trạng thái pin cho Tổng quan/Giám sát, cache 30 giây để lệnh
+     * termux-battery-status (có thể chậm) không làm chậm panel.
+     * Không đọc được thì percentage=null + nhãn Không xác định, không bịa 0%.
+     */
+    public function batteryStatus(): array
+    {
+        try {
+            if (is_file($this->batteryCacheFile)) {
+                $cached = @json_decode((string)@file_get_contents($this->batteryCacheFile), true);
+                if (is_array($cached) && isset($cached['cached_at'], $cached['battery'])
+                    && is_array($cached['battery']) && time() - (int)$cached['cached_at'] < 30) {
+                    return $cached['battery'];
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        $battery = $this->readBattery();
+        @file_put_contents($this->batteryCacheFile, json_encode(
+            ['cached_at' => time(), 'battery' => $battery], JSON_UNESCAPED_UNICODE
+        ), LOCK_EX);
+        return $battery;
+    }
+
+    private function readBattery(): array
+    {
+        try {
+            $hasCmd = @shell_exec('command -v termux-battery-status 2>/dev/null');
+            if (!empty($hasCmd)) {
+                $output = @shell_exec('timeout 3s termux-battery-status 2>/dev/null');
+                $data = is_string($output) ? @json_decode(trim($output), true) : null;
+                if (is_array($data) && isset($data['percentage']) && is_numeric($data['percentage'])) {
+                    return self::normalizeBattery($data, 'termux-api');
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        $sys = $this->readSysBattery();
+        if ($sys !== null) return $sys;
+
+        return self::unknownBattery();
+    }
+
+    /** Chuẩn hóa JSON của termux-battery-status thành nhãn tiếng Việt. */
+    public static function normalizeBattery(array $data, string $source = 'termux-api'): array
+    {
+        $pct = isset($data['percentage']) && is_numeric($data['percentage'])
+            ? max(0, min(100, (int)round((float)$data['percentage']))) : null;
+        if ($pct === null) return self::unknownBattery();
+
+        $status = strtoupper(trim((string)($data['status'] ?? '')));
+        $plugged = strtoupper(trim((string)($data['plugged'] ?? '')));
+        $temp = isset($data['temperature']) && is_numeric($data['temperature'])
+            ? round((float)$data['temperature'], 1) : null;
+        $current = '';
+        if (isset($data['current']) && is_numeric($data['current'])) {
+            $c = (int)$data['current'];
+            if (abs($c) > 10000) $c = (int)round($c / 1000);
+            $current = $c . ' mA';
+        }
+
+        return self::batteryResult($pct, $status, $plugged, $temp, $current,
+            (string)($data['health'] ?? ''), $source);
+    }
+
+    public static function unknownBattery(): array
+    {
+        return [
+            'available' => false, 'percentage' => null, 'status' => '', 'plugged' => '',
+            'health' => '', 'temperature' => null, 'current' => '', 'charging' => null,
+            'state_label' => 'Không xác định',
+            'detail_label' => 'Không đọc được dữ liệu pin',
+            'source' => '',
+        ];
+    }
+
+    private static function batteryResult(int $pct, string $status, string $plugged, ?float $temp, string $current, string $health, string $source): array
+    {
+        $pluggedIn = in_array($plugged, ['AC', 'USB', 'WIRELESS'], true);
+        if ($status === 'FULL' || ($pct >= 100 && $pluggedIn)) {
+            $state = 'Đã đầy'; $charging = false;
+        } elseif ($status === 'CHARGING') {
+            $state = 'Đang sạc'; $charging = true;
+        } elseif (in_array($status, ['DISCHARGING', 'NOT_CHARGING', 'NOT CHARGING'], true)) {
+            $state = $pluggedIn ? 'Đã cắm điện, không sạc' : 'Không sạc'; $charging = false;
+        } elseif ($pluggedIn) {
+            $state = 'Đã cắm điện'; $charging = null;
+        } else {
+            $state = 'Không sạc'; $charging = false;
+        }
+
+        $parts = [$state];
+        $sourceLabel = ['AC' => 'Nguồn AC', 'USB' => 'Nguồn USB', 'WIRELESS' => 'Sạc không dây'][$plugged] ?? '';
+        if ($sourceLabel !== '') $parts[] = $sourceLabel;
+        if ($temp !== null) $parts[] = rtrim(rtrim(number_format($temp, 1, ',', ''), '0'), ',') . '°C';
+
+        return [
+            'available' => true, 'percentage' => $pct, 'status' => $status, 'plugged' => $plugged,
+            'health' => $health, 'temperature' => $temp, 'current' => $current,
+            'charging' => $charging, 'state_label' => $state,
+            'detail_label' => implode(' · ', $parts), 'source' => $source,
+        ];
+    }
+
+    /** Dự phòng khi không có Termux:API: đọc /sys/class/power_supply nếu Android cho phép. */
+    private function readSysBattery(): ?array
+    {
+        try {
+            $dirs = @glob('/sys/class/power_supply/*', GLOB_ONLYDIR) ?: [];
+            $batteryDir = null; $plugged = '';
+            foreach ($dirs as $dir) {
+                $type = trim((string)@file_get_contents($dir . '/type'));
+                if ($type === 'Battery' && is_file($dir . '/capacity')) $batteryDir = $dir;
+                $online = trim((string)@file_get_contents($dir . '/online'));
+                if ($online === '1') {
+                    $plugged = match ($type) {
+                        'Mains' => 'AC', 'USB' => 'USB', 'Wireless' => 'WIRELESS', default => $plugged,
+                    };
+                }
+            }
+            if ($batteryDir === null) return null;
+            $capacity = trim((string)@file_get_contents($batteryDir . '/capacity'));
+            if (!is_numeric($capacity)) return null;
+            $rawStatus = strtoupper(trim((string)@file_get_contents($batteryDir . '/status')));
+            $status = str_replace(' ', '_', $rawStatus);
+            if ($plugged === '' && $status === 'DISCHARGING') $plugged = 'UNPLUGGED';
+            $tempRaw = trim((string)@file_get_contents($batteryDir . '/temp'));
+            $temp = is_numeric($tempRaw) ? round(((float)$tempRaw) / 10, 1) : null;
+            if ($temp !== null && ($temp < -20 || $temp > 100)) $temp = null;
+            return self::batteryResult(max(0, min(100, (int)$capacity)), $status, $plugged, $temp, '', '', 'power_supply');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function safeBattery(): array
     {
-        $unknown = ['percentage' => null, 'status' => 'Không khả dụng', 'health' => '', 'temperature' => null, 'current' => ''];
         try {
-            // Kiểm tra lệnh tồn tại
-            $hasCmd = @shell_exec('command -v termux-battery-status 2>/dev/null');
-            if (empty($hasCmd)) {
-                return ['percentage' => null, 'status' => 'Chưa cài Termux:API', 'health' => '', 'temperature' => null, 'current' => ''];
-            }
-            
-            // Chạy lệnh với timeout 3s (tăng từ 2s vì Termux:API có thể phản hồi chậm)
-            $output = @shell_exec('timeout 3s termux-battery-status 2>/dev/null');
-            
-            // Nếu lệnh chạy nhưng không ra kết quả (có thể do chưa cấp quyền Android hoặc chưa cài app APK)
-            if (!is_string($output) || trim($output) === '') {
-                return ['percentage' => null, 'status' => 'API không phản hồi (Cần cấp quyền Android)', 'health' => '', 'temperature' => null, 'current' => ''];
-            }
-            
-            $d = @json_decode($output, true);
-            if (!is_array($d)) {
-                 // Nếu output không phải JSON (có thể là lỗi văn bản từ Termux)
-                 return ['percentage' => null, 'status' => 'Lỗi định dạng API', 'health' => '', 'temperature' => null, 'current' => ''];
-            }
-            
-            $info = ['current' => '', 'temperature' => null];
-            if (isset($d['current'])) {
-                $c = (int)$d['current'];
-                if (abs($c) > 10000) $c = (int)round($c / 1000);
-                $info['current'] = $c . ' mA';
-            }
-            if (isset($d['temperature']) && is_numeric($d['temperature'])) $info['temperature'] = round((float)$d['temperature'], 1);
-            
-            return array_merge($info, [
-                'percentage' => $d['percentage'] ?? null,
-                'status' => (string)($d['status'] ?? ''),
-                'health' => (string)($d['health'] ?? ''),
-            ]);
+            return $this->batteryStatus();
         } catch (\Throwable) {
-            return $unknown;
+            return self::unknownBattery();
         }
     }
 

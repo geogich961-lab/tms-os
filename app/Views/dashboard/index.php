@@ -13,6 +13,9 @@ $uptime = (string)($metrics['uptime'] ?? 'Không rõ');
 $architecture = (string)($metrics['architecture'] ?? 'Không rõ');
 $phpVersion = (string)($metrics['php_version'] ?? PHP_VERSION);
 $lanIp = (string)($network['lan_ip'] ?? 'Không phát hiện');
+$battery = is_array($battery ?? null) ? $battery : [];
+$batteryPercent = isset($battery['percentage']) && is_numeric($battery['percentage']) ? max(0, min(100, (int)$battery['percentage'])) : null;
+$batteryDetail = (string)($battery['detail_label'] ?? 'Không đọc được dữ liệu pin');
 require dirname(__DIR__) . '/layouts/header.php';
 ?>
 <div class="page-head"><div><p class="eyebrow">Tổng quan hệ thống</p><h1>Tổng quan</h1></div><span class="page-time"><?=tms_h($time)?></span></div>
@@ -22,6 +25,7 @@ require dirname(__DIR__) . '/layouts/header.php';
  <article class="metric-card"><span>Dung lượng</span><strong><?=$storagePercent?>%</strong><div class="progress"><i style="width:<?=min(100,max(0,$storagePercent))?>%"></i></div><small><?=$storageUsed?> / <?=$storageTotal?> GB</small></article>
  <article class="metric-card"><span>Tải hệ thống</span><strong><?=tms_h($loadAverage)?></strong><small>Load average 1 phút</small></article>
  <article class="metric-card"><span>Uptime</span><strong class="metric-text"><?=tms_h($uptime)?></strong><small><?=tms_h($architecture)?> · PHP <?=tms_h($phpVersion)?></small></article>
+ <article class="metric-card metric-card-battery" data-dashboard-battery><span>Pin</span><strong data-battery-percent><?=$batteryPercent===null?'Không xác định':$batteryPercent.'%'?></strong><div class="progress"><i data-battery-bar style="width:<?=$batteryPercent??0?>%<?=$batteryPercent!==null&&$batteryPercent<20?';background:var(--danger)':''?>"></i></div><small data-battery-detail><?=tms_h($batteryDetail)?></small></article>
 </section>
 <section class="dashboard-summary-grid">
  <article class="summary-card"><div class="summary-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div><span>IPv4 LAN</span><strong><?=tms_h($lanIp)?></strong><small><?=tms_h((string)($network['gateway']??'Không phát hiện'))?> gateway</small></div><?php if(filter_var($lanIp,FILTER_VALIDATE_IP)):?><button class="btn btn-secondary btn-small" data-copy="<?=tms_h($lanIp)?>">Copy</button><?php endif;?></article>
