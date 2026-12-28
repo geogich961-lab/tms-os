@@ -25,7 +25,7 @@ require dirname(__DIR__) . '/layouts/header.php';
       <script>
       (function(){
         var id=<?= json_encode($waiting['id']) ?>, token=<?= json_encode($waiting['browser_token']) ?>;
-        var csrf=<?= json_encode($csrf) ?>, next=<?= json_encode($next ?? '/dashboard') ?>;
+        var next=<?= json_encode($next ?? '/dashboard') ?>;
         var expiresAt=<?= (int)$waiting['expires_at'] ?>*1000;
         var box=document.getElementById('login-approval-waiting');
         var countdown=document.getElementById('login-approval-countdown');
@@ -33,14 +33,19 @@ require dirname(__DIR__) . '/layouts/header.php';
           var left=Math.max(0,Math.round((expiresAt-Date.now())/1000));
           if(countdown) countdown.textContent=' Còn khoảng '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'.';
         }
-        tick(); setInterval(tick,1000);
+        tick(); var timer=setInterval(tick,1000);
+        function finish(html,isError){
+          clearInterval(timer);
+          if(isError) box.className='alert alert-error';
+          box.innerHTML=html;
+        }
         function poll(){
-          fetch('/login/approval-status',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({id:id,token:token,next:next,csrf:csrf})})
-            .then(function(r){return r.json();})
+          fetch('/login/approval-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,token:token,next:next})})
+            .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
             .then(function(data){
-              if(data.status==='approved'){ box.innerHTML='<strong>Đã được phê duyệt.</strong> Đang vào panel…'; location.href=data.next||next; return; }
-              if(data.status==='denied'){ box.className='alert alert-error'; box.innerHTML='<strong>Đăng nhập đã bị từ chối qua Telegram.</strong>'; return; }
-              if(data.status==='expired'||data.status==='invalid'){ box.className='alert alert-error'; box.innerHTML='<strong>Yêu cầu phê duyệt đã hết hạn.</strong> Hãy đăng nhập lại để gửi yêu cầu mới.'; return; }
+              if(data.status==='approved'){ finish('<strong>Đã được phê duyệt.</strong> Đang vào panel…',false); location.href=data.next||next; return; }
+              if(data.status==='denied'){ finish('<strong>Đăng nhập đã bị từ chối qua Telegram.</strong> Hãy đăng nhập lại nếu muốn gửi yêu cầu mới.',true); return; }
+              if(data.status==='expired'||data.status==='invalid'){ finish('<strong>Yêu cầu phê duyệt đã hết hạn.</strong> Hãy đăng nhập lại để gửi yêu cầu mới.',true); return; }
               setTimeout(poll,3000);
             })
             .catch(function(){ setTimeout(poll,3000); });

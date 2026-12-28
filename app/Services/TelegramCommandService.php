@@ -305,7 +305,7 @@ final class TelegramCommandService
                 };
                 $sent = $this->answerCallback((string)($event['callback_id'] ?? ''), $text);
                 if ($result !== null) {
-                    $sent = !empty($this->sendConfiguredMessage('TMS OS · Đăng nhập panel\n\n' . $text)['ok']) || $sent;
+                    $sent = !empty($this->sendConfiguredMessage("TMS OS · Đăng nhập panel\n\n" . $text)['ok']) || $sent;
                 }
                 return ['handled' => true, 'sent' => $sent];
             }

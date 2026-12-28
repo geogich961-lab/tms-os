@@ -9,6 +9,8 @@ $cronController=new CronController($authService,$cronJobService,$telegramCommand
 
 // ===== Public routes (không yêu cầu đăng nhập) =====
 $router->public('/login');
+// /login/approval-status tự xác thực bằng token trình duyệt một lần của yêu cầu phê duyệt (chưa có phiên đăng nhập).
+$router->public('/login/approval-status');
 $router->public('/telegram/webhook');
 $router->public('/');
 $router->public('/status');
