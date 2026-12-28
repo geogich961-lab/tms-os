@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.28] — 2026-12-28
+
+V17.1.28: Điều chỉnh báo cáo Telegram mỗi giờ theo yêu cầu: bỏ hẳn phần IP (không còn danh sách IP hoạt động, số IP duy nhất và số IP theo đích), giữ tổng yêu cầu, phản hồi 4xx/5xx và truy cập theo Panel/website, đồng thời thêm mục Máy chủ gồm RAM % kèm đã dùng/tổng MB, Dung lượng % kèm đã dùng/tổng GB, Tải hệ thống load average 1 phút, Uptime và Pin % kèm Đang sạc/Không sạc/Đã đầy, nguồn sạc, nhiệt độ nếu máy báo thật. Số liệu lấy đúng nguồn hàng thẻ Tổng quan (SystemService metrics + batteryStatus cache 30 giây) để khớp panel; không đọc được pin ghi Không xác định, không bịa 0%. Lịch gửi mỗi giờ và cấu hình bot/chat giữ nguyên.
+- Telegram mỗi giờ: bỏ hẳn phần IP, giữ tổng yêu cầu/4xx/5xx/theo đích.
+- Thêm mục Máy chủ: RAM, Dung lượng, Tải hệ thống, Uptime, Pin kèm trạng thái sạc/nhiệt độ.
+- Số liệu khớp thẻ Tổng quan; pin không đọc được ghi Không xác định.
+
 ## [17.1.27] — 2026-12-28
 
 V17.1.27: Tổng quan thêm thẻ Pin chung hàng với RAM/Dung lượng/Tải hệ thống/Uptime (5 thẻ một hàng trên máy tính, điện thoại xếp gọn không tràn): hiện % pin còn lại, thanh mức pin và dòng phụ Đang sạc/Không sạc/Đã đầy kèm nguồn sạc, nhiệt độ nếu máy báo thật, tự làm mới mỗi 30 giây với cache ở máy chủ để không làm chậm panel. Dữ liệu pin đọc qua Termux:API, dự phòng /sys/class/power_supply; không đọc được thì hiện Không xác định, không báo 0% giả. Đồng thời sửa mục Website báo Ngoại tuyến oan với website dạng ứng dụng chạy cổng riêng: thiếu thư mục gốc hoặc file tĩnh kiểm tra không đạt sẽ để kiểm tra ứng dụng nền phân xử, chỉ khi cổng thật sự không kết nối được mới báo Ngoại tuyến.
