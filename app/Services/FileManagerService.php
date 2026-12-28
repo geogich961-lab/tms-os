@@ -401,21 +401,38 @@ final class FileManagerService
     {
         $items=[];
         foreach(@scandir($this->trashDir)?:[] as $id){
-            if($id==='.'||$id==='..'||!preg_match('/^\d{8}_\d{6}_[a-f0-9]{16}$/',$id)) continue;
-            $meta=$this->readTrashMeta($id);
+            if(!$this->isTrashId((string)$id)) continue;
+            $meta=$this->readTrashMeta((string)$id);
             if($meta!==null) $items[]=$meta;
         }
-        usort($items,fn($a,$b)=>$b['deleted_at']<=>$a['deleted_at']);
+        usort($items,fn($a,$b)=>($b['deleted_at']??0)<=>($a['deleted_at']??0));
         return $items;
+    }
+
+    /** Định dạng mới id 16 hex, định dạng cũ trên máy thật id 8 hex. */
+    private function isTrashId(string $id): bool
+    {
+        return preg_match('/^\d{8}_\d{6}_[a-f0-9]{8}(?:[a-f0-9]{8})?$/',$id)===1;
+    }
+
+    /** Đường dẫn dữ liệu thật trong mục thùng rác: cũ là "payload", mới mang tên gốc. */
+    private function trashItemPath(string $id,array $meta): string
+    {
+        $dir=$this->trashDir.'/'.$id;
+        if(file_exists($dir.'/payload')) return $dir.'/payload';
+        return $dir.'/'.basename((string)($meta['name']??''));
     }
 
     public function restoreTrash(string $id): string
     {
         $meta=$this->readTrashMeta($id);
         if($meta===null) throw new RuntimeException('Mục trong thùng rác không tồn tại.');
-        $itemPath=$this->trashDir.'/'.$id.'/'.$meta['name'];
+        $itemPath=$this->trashItemPath($id,$meta);
         if(!file_exists($itemPath)) throw new RuntimeException('Dữ liệu trong thùng rác đã bị mất.');
-        $base=$this->basePath((string)$meta['root']);
+        // Định dạng cũ ghi root "home" (thư mục nhà), mới ghi websites/backups/logs.
+        $base=($meta['root']??'')==='home'
+            ? (realpath(dirname(dirname($this->trashDir)))?:throw new RuntimeException('Thiếu thư mục gốc.'))
+            : $this->basePath((string)($meta['root']??''));
         $parent=dirname((string)$meta['relative']);
         $destDir=($parent==='.'||$parent==='') ? $base : $this->ensureRelativeDir($base,$parent);
         $target=$destDir.'/'.$meta['name'];
@@ -427,8 +444,9 @@ final class FileManagerService
 
     public function deleteTrashItem(string $id): void
     {
-        $meta=$this->readTrashMeta($id);
-        if($meta===null) throw new RuntimeException('Mục trong thùng rác không tồn tại.');
+        if(!$this->isTrashId($id)) throw new RuntimeException('Mã thùng rác không hợp lệ.');
+        if(!is_dir($this->trashDir.'/'.$id)) throw new RuntimeException('Mục trong thùng rác không tồn tại.');
+        // Xóa vĩnh viễn không cần meta đọc được, để dọn được cả mục meta hỏng.
         $this->removeRecursive($this->trashDir.'/'.$id);
     }
 
@@ -436,7 +454,7 @@ final class FileManagerService
     {
         $n=0;
         foreach(@scandir($this->trashDir)?:[] as $id){
-            if($id==='.'||$id==='..'||!preg_match('/^\d{8}_\d{6}_[a-f0-9]{16}$/',$id)) continue;
+            if(!$this->isTrashId((string)$id)) continue;
             $this->removeRecursive($this->trashDir.'/'.$id); $n++;
         }
         return $n;
@@ -445,16 +463,38 @@ final class FileManagerService
     public function trashCount(): int
     {
         $n=0;
-        foreach(@scandir($this->trashDir)?:[] as $id){ if(preg_match('/^\d{8}_\d{6}_[a-f0-9]{16}$/',$id)) $n++; }
+        foreach(@scandir($this->trashDir)?:[] as $id){ if($this->isTrashId((string)$id)) $n++; }
         return $n;
     }
 
+    /**
+     * Đọc + chuẩn hóa meta thùng rác cả hai định dạng. Meta hỏng (không phải
+     * JSON object, id lệch thư mục) trả null để bỏ qua mục đó. Thiếu khóa thì
+     * điền mặc định an toàn: tuyệt đối không để view truy cập khóa thiếu,
+     * vì PHP Warning lặp lại làm header FastCGI quá lớn và nginx trả 502
+     * (sự cố trang Thùng rác 28/12/2026).
+     */
     private function readTrashMeta(string $id): ?array
     {
-        if(!preg_match('/^\d{8}_\d{6}_[a-f0-9]{16}$/',$id)) throw new RuntimeException('Mã thùng rác không hợp lệ.');
-        $meta=json_decode((string)@file_get_contents($this->trashDir.'/'.$id.'/meta.json'),true);
-        if(!is_array($meta)||($meta['id']??'')!==$id) return null;
-        return $meta;
+        if(!$this->isTrashId($id)) throw new RuntimeException('Mã thùng rác không hợp lệ.');
+        $dir=$this->trashDir.'/'.$id;
+        $meta=json_decode((string)@file_get_contents($dir.'/meta.json'),true);
+        if(!is_array($meta)) return null;
+        if(isset($meta['id'])&&(string)$meta['id']!==$id) return null;
+        $relative=is_string($meta['relative']??null)?trim(str_replace('\\','/',$meta['relative']),'/'):'';
+        $name=is_string($meta['name']??null)?basename(trim($meta['name'])):'';
+        if($name===''||$name==='.'||$name==='..') $name=$relative!==''?basename($relative):'Mục đã xóa';
+        if($relative==='') $relative=$name;
+        $root=is_string($meta['root']??null)&&trim($meta['root'])!==''?trim($meta['root']):'websites';
+        $itemPath=file_exists($dir.'/payload')?$dir.'/payload':$dir.'/'.$name;
+        $isDir=isset($meta['is_dir'])?(bool)$meta['is_dir']:is_dir($itemPath);
+        $size=is_numeric($meta['size']??null)?(int)$meta['size']:($isDir?null:(is_file($itemPath)?(@filesize($itemPath)?:0):null));
+        $deletedAt=0;
+        if(is_numeric($meta['deleted_at']??null)) $deletedAt=(int)$meta['deleted_at'];
+        elseif(is_string($meta['deleted_at']??null)) $deletedAt=(int)(strtotime($meta['deleted_at'])?:0);
+        if($deletedAt<=0) $deletedAt=(int)(strtotime(substr($id,0,8).' '.str_replace('_',':',substr($id,9,2).'_'.substr($id,11,2).'_'.substr($id,13,2)))?:0);
+        if($deletedAt<=0) $deletedAt=(int)(@filemtime($dir.'/meta.json')?:0);
+        return ['id'=>$id,'root'=>$root,'relative'=>$relative,'name'=>$name,'is_dir'=>$isDir,'size'=>$size,'deleted_at'=>$deletedAt];
     }
 
     private function uniqueRestoreName(string $dir,string $name): string

@@ -26,6 +26,13 @@ final class BackupService
             if(!is_file($archive))continue;
             $meta['size']=(int)(filesize($archive)?:0);
             $meta['modified']=(int)(filemtime($archive)?:0);
+            // Chuẩn hóa meta cũ/thiếu khóa để view không phát PHP Warning hàng loạt.
+            $meta['id']=is_string($meta['id']??null)&&$meta['id']!==''?$meta['id']:basename($metaFile,'.json');
+            $meta['scope']=is_string($meta['scope']??null)?$meta['scope']:'system';
+            $meta['website']=is_string($meta['website']??null)?$meta['website']:'';
+            $meta['note']=is_string($meta['note']??null)?$meta['note']:'';
+            $meta['locked']=!empty($meta['locked']);
+            $meta['created_ts']=is_numeric($meta['created_ts']??null)?(int)$meta['created_ts']:(is_string($meta['created_at']??null)?(int)(strtotime($meta['created_at'])?:$meta['modified']):$meta['modified']);
             $rows[]=$meta;
         }
         usort($rows,static fn(array $a,array $b):int=>($b['created_ts']??0)<=>($a['created_ts']??0));
