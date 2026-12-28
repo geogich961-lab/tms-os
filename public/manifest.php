@@ -16,7 +16,7 @@ echo json_encode([
   ['src'=>tms_brand_icon('maskable-solid-512'),'sizes'=>'512x512','type'=>'image/png','purpose'=>'maskable'],
  ],
  'shortcuts'=>[
-  ['name'=>'Dashboard','short_name'=>'Dashboard','url'=>'/','icons'=>[['src'=>'/assets/icons/icon-192.png','sizes'=>'192x192']]],
-  ['name'=>'Website','short_name'=>'Website','url'=>'/websites','icons'=>[['src'=>'/assets/icons/icon-192.png','sizes'=>'192x192']]],
+  ['name'=>'Dashboard','short_name'=>'Dashboard','url'=>'/','icons'=>[['src'=>'/assets/icons/icon-192.png?v='.tms_asset_version(),'sizes'=>'192x192']]],
+  ['name'=>'Website','short_name'=>'Website','url'=>'/websites','icons'=>[['src'=>'/assets/icons/icon-192.png?v='.tms_asset_version(),'sizes'=>'192x192']]],
  ]
 ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT);

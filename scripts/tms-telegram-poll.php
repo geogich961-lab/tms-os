@@ -46,7 +46,7 @@ if (empty($state['enabled'])) {
 require $root . '/app/Core/helpers.php';
 require $root . '/app/Core/CommandRunner.php';
 require $root . '/app/Core/NginxCompatibility.php';
-foreach (['AuthService', 'UnifiedSystemCoreService', 'SystemService', 'FileManagerService', 'WebsiteHealthService', 'WebsiteMetadataService', 'WebsiteService', 'DatabaseService', 'BackupService', 'AutoBackupService', 'LogService', 'NetworkService', 'TerminalService', 'DiagnosticsService', 'PluginService', 'CronJobService', 'OperationalAlertsService', 'MonitoringService', 'UpdateService', 'ModuleService', 'ServiceManagerService', 'GuardianService', 'CloudflareDomainService', 'TelegramCommandService', 'AccessReportService', 'SqlQueryService'] as $class) {
+foreach (['AuthService', 'UnifiedSystemCoreService', 'SystemService', 'FileManagerService', 'WebsiteHealthService', 'WebsiteMetadataService', 'WebsiteService', 'DatabaseService', 'BackupService', 'AutoBackupService', 'LogService', 'NetworkService', 'TerminalService', 'DiagnosticsService', 'PluginService', 'CronJobService', 'OperationalAlertsService', 'MonitoringService', 'UpdateService', 'ModuleService', 'ServiceManagerService', 'GuardianService', 'CloudflareDomainService', 'LoginApprovalService', 'TelegramCommandService', 'AccessReportService', 'SqlQueryService'] as $class) {
     require $root . '/app/Services/' . $class . '.php';
 }
 $appConfig = @require $root . '/config/app.php';

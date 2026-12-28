@@ -175,7 +175,7 @@ function tms_brand_icon(string $size): string
             return '/assets/icons/' . $file . '?v=' . $ts;
         }
     }
-    return '/assets/icons/' . $file . '?v=1';
+    return '/assets/icons/' . $file . '?v=' . tms_asset_version();
 }
 
 /**
