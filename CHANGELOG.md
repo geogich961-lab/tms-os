@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.30] — 2026-12-28
+
+V17.1.30: Bo góc favicon và logo TMS OS đồng nhất 22.5%: tạo lại favicon, icon PWA, apple-touch-icon và logo trang chủ/panel/đăng nhập với góc trong suốt thật, icon maskable giữ full-bleed cho hệ điều hành tự cắt, logo tùy chỉnh tải lên cũng được bo góc; đường dẫn icon kèm phiên bản để hết kẹt cache icon vuông cũ. Thêm phê duyệt đăng nhập panel qua Telegram: thiết bị tin cậy đăng nhập bình thường bằng mật khẩu, thiết bị lạ nhập đúng mật khẩu vẫn phải được phê duyệt bằng nút trong Telegram trong 5 phút, từ chối/hết hạn/Telegram lỗi đều chặn; trang Cài đặt bật/tắt và thu hồi thiết bị tin cậy, thiết bị hiện tại được tin cậy ngay khi bật.
+- Favicon và logo bo góc 22.5% đồng nhất, hết icon vuông góc nhọn.
+- Phê duyệt đăng nhập thiết bị lạ qua Telegram, thiết bị tin cậy vào thẳng bằng mật khẩu.
+- Cài đặt: bật/tắt phê duyệt Telegram, danh sách và thu hồi thiết bị tin cậy.
+
 ## [17.1.29] — 2026-12-28
 
 V17.1.29: Sửa lỗi 502 trang Thùng rác. Gốc lỗi: vòng lặp menu phụ trong header dùng biến items/it ghi đè dữ liệu thùng rác của view, khiến mỗi mục phát PHP Warning Undefined array key, header FastCGI quá lớn và nginx trả 502; nay biến header có tiền tố tms riêng. Đồng thời thùng rác tương thích ngược định dạng cũ trên máy (id 8 hex, dữ liệu tên payload, deleted_at dạng chuỗi, root home): liệt kê, đếm, khôi phục về đúng tên gốc, xóa/dọn cả hai định dạng; meta thiếu khóa được điền mặc định, meta hỏng bỏ qua không phát warning. Trang Sao lưu và Tác vụ định kỳ cũng chuẩn hóa dữ liệu JSON thiếu khóa tương tự.

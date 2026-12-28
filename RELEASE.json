@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.29","build":"20261228-v17.1.29","channel":"stable","version_visible_to_user":true,
-  "released_at":"2026-12-28","name":"TMS OS V17.1.29","version":"17.1.29",
-  "notes":"V17.1.29: Sửa lỗi 502 trang Thùng rác. Gốc lỗi: vòng lặp menu phụ trong header dùng biến items/it ghi đè dữ liệu thùng rác của view, khiến mỗi mục phát PHP Warning Undefined array key, header FastCGI quá lớn và nginx trả 502; nay biến header có tiền tố tms riêng. Đồng thời thùng rác tương thích ngược định dạng cũ trên máy (id 8 hex, dữ liệu tên payload, deleted_at dạng chuỗi, root home): liệt kê, đếm, khôi phục về đúng tên gốc, xóa/dọn cả hai định dạng; meta thiếu khóa được điền mặc định, meta hỏng bỏ qua không phát warning. Trang Sao lưu và Tác vụ định kỳ cũng chuẩn hóa dữ liệu JSON thiếu khóa tương tự.",
-  "features":["Sửa 502 trang Thùng rác: header không còn ghi đè dữ liệu view.","Thùng rác đọc được định dạng cũ id 8 hex/payload/deleted_at chuỗi, khôi phục đúng tên gốc.","Meta thiếu khóa điền mặc định, meta hỏng bỏ qua, không PHP Warning hàng loạt."],
-  "checksum_sha256":"036096dd9148f5e29806742ae5c586e6cc2814b202bfd5d4e4a0eadadde2cfc6","build_date":"2026-12-28","version_display":"TMS OS V17.1.29",
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.30","build":"20261228-v17.1.30","channel":"stable","version_visible_to_user":true,
+  "released_at":"2026-12-28","name":"TMS OS V17.1.30","version":"17.1.30",
+  "notes":"V17.1.30: Bo góc favicon và logo TMS OS đồng nhất 22.5%: tạo lại favicon, icon PWA, apple-touch-icon và logo trang chủ/panel/đăng nhập với góc trong suốt thật, icon maskable giữ full-bleed cho hệ điều hành tự cắt, logo tùy chỉnh tải lên cũng được bo góc; đường dẫn icon kèm phiên bản để hết kẹt cache icon vuông cũ. Thêm phê duyệt đăng nhập panel qua Telegram: thiết bị tin cậy đăng nhập bình thường bằng mật khẩu, thiết bị lạ nhập đúng mật khẩu vẫn phải được phê duyệt bằng nút trong Telegram trong 5 phút, từ chối/hết hạn/Telegram lỗi đều chặn; trang Cài đặt bật/tắt và thu hồi thiết bị tin cậy, thiết bị hiện tại được tin cậy ngay khi bật.",
+  "features":["Favicon và logo bo góc 22.5% đồng nhất, hết icon vuông góc nhọn.","Phê duyệt đăng nhập thiết bị lạ qua Telegram, thiết bị tin cậy vào thẳng bằng mật khẩu.","Cài đặt: bật/tắt phê duyệt Telegram, danh sách và thu hồi thiết bị tin cậy."],
+  "checksum_sha256":"77a2f300aa53bd5b7f68c6849bc236e4495f4cc69b01dd2d159115a5846e5b06","build_date":"2026-12-28","version_display":"TMS OS V17.1.30",
   "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-28"
 }
