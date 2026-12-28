@@ -110,13 +110,13 @@ require __DIR__ . '/../layouts/header.php';
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5h16"/><path d="M6 17V9m4 8V5m4 12v-4m4 4V7"/><circle cx="18" cy="5" r="2.2"/></svg>
         </div>
         <div class="cron-notify-copy">
-            <strong><?= $accessReportEnabled ? 'Báo cáo IP truy cập mỗi giờ đang hoạt động' : 'Báo cáo IP truy cập mỗi giờ chưa được bật' ?></strong>
-            <span><?php if ($accessReportEnabled): ?>Gửi IP đầy đủ, tổng lượt truy cập, phân theo Panel/website và lỗi 4xx/5xx vào đúng chat đã cấu hình. Lần chạy gần nhất: <?= tms_h($accessReportLastRun) ?>.<?php elseif (!$accessReportReady): ?>Lưu Bot Token và Chat ID trước khi bật báo cáo.<?php else: ?>Báo cáo chỉ gửi phần log mới sau khi bật; không gửi URL, query, cookie hoặc log thô.<?php endif; ?></span>
+            <strong><?= $accessReportEnabled ? 'Báo cáo theo giờ đang hoạt động' : 'Báo cáo theo giờ chưa được bật' ?></strong>
+            <span><?php if ($accessReportEnabled): ?>Gửi tổng lượt truy cập theo Panel/website, lỗi 4xx/5xx và thông tin máy chủ (RAM, dung lượng, tải, uptime, pin) vào đúng chat đã cấu hình, không kèm IP. Lần chạy gần nhất: <?= tms_h($accessReportLastRun) ?>.<?php elseif (!$accessReportReady): ?>Lưu Bot Token và Chat ID trước khi bật báo cáo.<?php else: ?>Báo cáo chỉ gửi phần log mới sau khi bật; không gửi IP, URL, query, cookie hoặc log thô.<?php endif; ?></span>
         </div>
         <div class="row-actions">
             <?php if ($accessReportEnabled): ?><button type="button" id="accessReportTest" class="btn btn-ghost btn-small" onclick="testAccessReport()">Gửi thử</button><?php endif; ?>
             <button type="button" id="accessReportToggle" class="btn <?= $accessReportEnabled ? 'btn-ghost' : 'btn-primary' ?> btn-small" <?= (!$accessReportReady && !$accessReportEnabled) ? 'disabled title="Chưa đủ cấu hình"' : '' ?> onclick="toggleAccessReport()">
-                <?= $accessReportEnabled ? 'Tắt báo cáo IP' : 'Bật báo cáo IP' ?>
+                <?= $accessReportEnabled ? 'Tắt báo cáo' : 'Bật báo cáo' ?>
             </button>
         </div>
     </section>

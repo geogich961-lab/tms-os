@@ -10,8 +10,10 @@ foreach (['UnifiedSystemCoreService', 'CronJobService', 'SystemService', 'Monito
 }
 
 $cron = new CronJobService();
-$telegram = new TelegramCommandService($cron, new MonitoringService(new SystemService()), new CloudflareDomainService());
-$service = new AccessReportService($cron, $telegram);
+$system = new SystemService();
+$monitoring = new MonitoringService($system);
+$telegram = new TelegramCommandService($cron, $monitoring, new CloudflareDomainService());
+$service = new AccessReportService($cron, $telegram, static fn(): array => ['metrics' => $system->metrics(), 'battery' => $monitoring->batteryStatus()]);
 $result = $service->runHourly();
 if (empty($result['ok'])) {
     fwrite(STDERR, 'TMS access report: ' . (string)($result['status'] ?? 'failed') . PHP_EOL);
