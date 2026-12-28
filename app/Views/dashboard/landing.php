@@ -42,6 +42,7 @@
             width: 100px;
             height: 100px;
             object-fit: contain;
+            border-radius: 22.5%;
             filter: drop-shadow(0 8px 20px rgba(0,0,0,0.2));
         }
         .brand-info {
@@ -109,7 +110,7 @@
 <body>
     <div class="landing-container">
         <div class="brand-section">
-            <img src="/assets/logo-landing.png" alt="TMS OS" class="brand-logo-large">
+            <img src="/assets/logo-landing.png?v=<?=tms_asset_version()?>" alt="TMS OS" class="brand-logo-large">
             <div class="brand-info">
                 <p>• Bạn đang sử dụng TMS OS Tận dụng thiết bị Android cũ thành một mini VPS.</p>
                 <p>• Phiên bản hiện tại<br><span class="version-tag">V <?=tms_h(preg_replace('/^Platform /','',$build))?></span></p>

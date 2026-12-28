@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/LoginApprovalService.php';
+
 /**
  * Xử lý lệnh Telegram. Từ V17.1.0-beta.5, lệnh được nhận qua kênh POLLING
  * (scripts/tms-telegram-poll.php chạy bằng cron mỗi phút, dùng PHP CLI độc
@@ -23,6 +25,7 @@ final class TelegramCommandService
         private CloudflareDomainService $cloudflare,
         ?callable $transport = null,
         ?object $updates = null,
+        private ?LoginApprovalService $loginApproval = null,
     ) {
         $this->home = getenv('HOME') ?: '/data/data/com.termux/files/home';
         @mkdir($this->home . '/.tms-os', 0700, true);
@@ -97,6 +100,15 @@ final class TelegramCommandService
     public function disable(): array
     {
         $this->requireTelegramConfig();
+        if ($this->loginApproval()->enabled()) {
+            // Phê duyệt đăng nhập vẫn cần kênh nhận nút bấm: chỉ tắt lệnh thường.
+            $state = $this->readState();
+            $state['enabled'] = true;
+            $state['status_enabled'] = false;
+            $state['restart_enabled'] = false;
+            $this->writeState($state);
+            return $this->status() + ['message' => 'Đã tắt lệnh Telegram. Kênh phê duyệt đăng nhập vẫn hoạt động.'];
+        }
         $this->teardownPollingChannel();
 
         return $this->status() + ['message' => 'Đã tắt lệnh Telegram.'];
@@ -144,7 +156,7 @@ final class TelegramCommandService
         $state = $this->readState();
         $flags = $this->commandFlags($state);
         $flags[$command] = false;
-        if (!$flags['status'] && !$flags['restart']) {
+        if (!$flags['status'] && !$flags['restart'] && !$this->loginApproval()->enabled()) {
             $this->teardownPollingChannel();
         } else {
             $state['enabled'] = true;
@@ -155,6 +167,40 @@ final class TelegramCommandService
 
         $message = $command === 'restart' ? 'Đã tắt lệnh /restart qua Telegram.' : 'Đã tắt lệnh /status qua Telegram.';
         return $this->status() + ['message' => $message];
+    }
+
+    /**
+     * Đảm bảo kênh polling nhận được nút Phê duyệt/Từ chối đăng nhập, kể cả
+     * khi cả hai nhóm lệnh thường đang tắt. Không tự bật lệnh /status,
+     * /restart: cờ của chúng giữ nguyên.
+     */
+    public function ensureLoginApprovalChannel(): void
+    {
+        $this->requireTelegramConfig();
+        $state = $this->readState();
+        $channelActive = ($state['mode'] ?? '') === 'polling' && $this->secretFromState($state) !== '';
+        if (!$channelActive) {
+            $this->setupPollingChannel();
+            $state = $this->readState();
+        }
+        $flags = $this->commandFlags($state);
+        $state['enabled'] = true; // poller cron chỉ chạy khi cờ này bật
+        $state['status_enabled'] = $flags['status'];
+        $state['restart_enabled'] = $flags['restart'];
+        $state['login_approval_channel'] = true;
+        $this->writeState($state);
+    }
+
+    public function telegramConfigured(): bool
+    {
+        $config = $this->cron->getTelegramConfig();
+        return trim((string)($config['token'] ?? '')) !== ''
+            && trim((string)($config['chat_id'] ?? '')) !== '';
+    }
+
+    private function loginApproval(): LoginApprovalService
+    {
+        return $this->loginApproval ??= new LoginApprovalService();
     }
 
     private function normalizeCommand(string $command): string
@@ -221,7 +267,7 @@ final class TelegramCommandService
         $state = $this->readState();
         $secret = $this->secretFromState($state);
         $flags = $this->commandFlags($state);
-        if ((!$flags['status'] && !$flags['restart']) || $secret === '' || !hash_equals($secret, $providedSecret)) {
+        if ($secret === '' || !hash_equals($secret, $providedSecret)) {
             return ['handled' => false, 'sent' => false];
         }
 
@@ -244,6 +290,28 @@ final class TelegramCommandService
 
         if ($event['type'] === 'callback') {
             $this->markProcessed($state, $updateId);
+            // Phê duyệt đăng nhập panel: độc lập với cờ lệnh /status, /restart,
+            // chỉ cần đúng chat đã cấu hình (đã kiểm tra ở trên) và mã một lần.
+            if (preg_match('/^l([ad]):([a-f0-9]{16}):([a-f0-9]{32})$/', (string)($event['data'] ?? ''), $loginMatches)) {
+                $result = $this->loginApproval()->resolveFromTelegram(
+                    $loginMatches[2],
+                    $loginMatches[3],
+                    $loginMatches[1] === 'a'
+                );
+                $text = match ($result) {
+                    'approved' => 'Đã phê duyệt đăng nhập. Thiết bị đó đã thành thiết bị tin cậy.',
+                    'denied' => 'Đã từ chối đăng nhập.',
+                    default => 'Yêu cầu đăng nhập đã hết hạn hoặc đã được xử lý.',
+                };
+                $sent = $this->answerCallback((string)($event['callback_id'] ?? ''), $text);
+                if ($result !== null) {
+                    $sent = !empty($this->sendConfiguredMessage('TMS OS · Đăng nhập panel\n\n' . $text)['ok']) || $sent;
+                }
+                return ['handled' => true, 'sent' => $sent];
+            }
+            if (!$flags['status'] && !$flags['restart']) {
+                return ['handled' => false, 'sent' => false];
+            }
             if (!$flags['status']) {
                 // Callback thuộc luồng /checkupdate — nhóm "xem" đang tắt.
                 $sent = $this->answerCallback((string)($event['callback_id'] ?? ''), 'Lệnh /checkupdate đang tắt trong panel.');
@@ -254,6 +322,9 @@ final class TelegramCommandService
         }
 
         $command = trim((string)($event['text'] ?? ''));
+        if (!$flags['status'] && !$flags['restart']) {
+            return ['handled' => false, 'sent' => false];
+        }
         if (preg_match('/^\/(status|help|checkupdate|restart)(?:@[A-Za-z0-9_]{5,32})?$/i', $command, $matches)) {
             $this->markProcessed($state, $updateId);
             $name = strtolower((string)$matches[1]);

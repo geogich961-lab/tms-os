@@ -46,7 +46,21 @@ final class AuthService
 
     public function attempt(string $username, string $password): bool
     {
-        // Khoá vững cả khi ai đó gọi thẳng attempt() bỏ qua view đăng nhập.
+        if (!$this->verifyCredentials($username, $password)) {
+            return false;
+        }
+        $this->establishSession($username);
+        return true;
+    }
+
+    /**
+     * Chỉ kiểm tra tài khoản/mật khẩu (kèm khóa chống đoán), chưa tạo phiên.
+     * Luồng phê duyệt Telegram dùng hàm này: đúng mật khẩu nhưng thiết bị lạ
+     * vẫn phải chờ phê duyệt mới được establishSession().
+     */
+    public function verifyCredentials(string $username, string $password): bool
+    {
+        // Khoá vững cả khi ai đó gọi thẳng bỏ qua view đăng nhập.
         if ($this->lockedFor() > 0) {
             return false;
         }
@@ -55,14 +69,19 @@ final class AuthService
 
         if ($valid) {
             $this->writeThrottle(['count' => 0, 'window_started_at' => 0, 'locked_until' => 0]);
-            session_regenerate_id(true);
-            $_SESSION['tms_authenticated'] = true;
-            $_SESSION['tms_username'] = $username;
             return true;
         }
 
         $this->recordFailedAttempt();
         return false;
+    }
+
+    /** Tạo phiên đăng nhập sau khi mật khẩu (và phê duyệt thiết bị nếu bật) đạt. */
+    public function establishSession(string $username): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['tms_authenticated'] = true;
+        $_SESSION['tms_username'] = $username;
     }
 
     /** Số giây còn bị khoá đăng nhập sau chuỗi sai liên tiếp; 0 nếu không bị khoá. */
