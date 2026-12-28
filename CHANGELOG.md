@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.27] — 2026-12-28
+
+V17.1.27: Tổng quan thêm thẻ Pin chung hàng với RAM/Dung lượng/Tải hệ thống/Uptime (5 thẻ một hàng trên máy tính, điện thoại xếp gọn không tràn): hiện % pin còn lại, thanh mức pin và dòng phụ Đang sạc/Không sạc/Đã đầy kèm nguồn sạc, nhiệt độ nếu máy báo thật, tự làm mới mỗi 30 giây với cache ở máy chủ để không làm chậm panel. Dữ liệu pin đọc qua Termux:API, dự phòng /sys/class/power_supply; không đọc được thì hiện Không xác định, không báo 0% giả. Đồng thời sửa mục Website báo Ngoại tuyến oan với website dạng ứng dụng chạy cổng riêng: thiếu thư mục gốc hoặc file tĩnh kiểm tra không đạt sẽ để kiểm tra ứng dụng nền phân xử, chỉ khi cổng thật sự không kết nối được mới báo Ngoại tuyến.
+- Tổng quan: thẻ Pin % còn lại + Đang sạc/Không sạc/Đã đầy, nguồn sạc và nhiệt độ nếu có, làm mới 30 giây.
+- Không đọc được pin hiện Không xác định, không bịa 0%; desktop 5 thẻ một hàng, điện thoại gọn không tràn.
+- Website dạng ứng dụng không còn báo Ngoại tuyến oan khi thiếu thư mục gốc/file tĩnh kiểm tra.
+
 ## [17.1.26] — 2026-12-27
 
 V17.1.26: Sửa lỗi xem trước tệp trong Tệp tin. File văn bản/code (js, php, html, css, json, md, txt, log...) xem trước dạng văn bản cuộn trong khung kèm nút Sửa/Tải xuống, không còn bị render như ảnh vỡ. Ảnh, video, âm thanh, PDF xem đúng loại; loại không hỗ trợ hiện thông báo rõ kèm nút Tải xuống. Nội dung văn bản escape chống XSS, giới hạn 256 KB đầu kèm ghi chú cắt ngắn, tương thích điện thoại.

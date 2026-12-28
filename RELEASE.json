@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.26","build":"20261227-v17.1.26","channel":"stable","version_visible_to_user":true,
-  "released_at":"2026-12-27","name":"TMS OS V17.1.26","version":"17.1.26",
-  "notes":"V17.1.26: Sửa lỗi xem trước tệp trong Tệp tin. File văn bản/code (js, php, html, css, json, md, txt, log...) xem trước dạng văn bản cuộn trong khung kèm nút Sửa/Tải xuống, không còn bị render như ảnh vỡ. Ảnh, video, âm thanh, PDF xem đúng loại; loại không hỗ trợ hiện thông báo rõ kèm nút Tải xuống. Nội dung văn bản escape chống XSS, giới hạn 256 KB đầu kèm ghi chú cắt ngắn, tương thích điện thoại.",
-  "features":["Xem trước văn bản/code dạng cuộn, không còn ảnh vỡ với file js.","Ảnh/video/âm thanh/PDF xem đúng loại, loại lạ có thông báo + Tải xuống.","Escape XSS, cắt ngắn 256 KB kèm ghi chú, hộp thoại vừa điện thoại."],
-  "checksum_sha256":"70bb5327c86c0cf3f725847c1ae10c5a0465f611b2eb6ef8d534cffbc6aea72a","build_date":"2026-12-27","version_display":"TMS OS V17.1.26",
-  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-27"
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.27","build":"20261228-v17.1.27","channel":"stable","version_visible_to_user":true,
+  "released_at":"2026-12-28","name":"TMS OS V17.1.27","version":"17.1.27",
+  "notes":"V17.1.27: Tổng quan thêm thẻ Pin chung hàng với RAM/Dung lượng/Tải hệ thống/Uptime (5 thẻ một hàng trên máy tính, điện thoại xếp gọn không tràn): hiện % pin còn lại, thanh mức pin và dòng phụ Đang sạc/Không sạc/Đã đầy kèm nguồn sạc, nhiệt độ nếu máy báo thật, tự làm mới mỗi 30 giây với cache ở máy chủ để không làm chậm panel. Dữ liệu pin đọc qua Termux:API, dự phòng /sys/class/power_supply; không đọc được thì hiện Không xác định, không báo 0% giả. Đồng thời sửa mục Website báo Ngoại tuyến oan với website dạng ứng dụng chạy cổng riêng: thiếu thư mục gốc hoặc file tĩnh kiểm tra không đạt sẽ để kiểm tra ứng dụng nền phân xử, chỉ khi cổng thật sự không kết nối được mới báo Ngoại tuyến.",
+  "features":["Tổng quan: thẻ Pin % còn lại + Đang sạc/Không sạc/Đã đầy, nguồn sạc và nhiệt độ nếu có, làm mới 30 giây.","Không đọc được pin hiện Không xác định, không bịa 0%; desktop 5 thẻ một hàng, điện thoại gọn không tràn.","Website dạng ứng dụng không còn báo Ngoại tuyến oan khi thiếu thư mục gốc/file tĩnh kiểm tra."],
+  "checksum_sha256":"97a91a980801fcaff1a0c8158136eb547c8bb5372e99b1110583076cb26a312b","build_date":"2026-12-28","version_display":"TMS OS V17.1.27",
+  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-28"
 }
