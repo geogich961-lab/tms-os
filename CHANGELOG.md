@@ -1,4 +1,12 @@
 # Changelog
+## [17.1.31] — 2026-12-28
+
+V17.1.31: Sửa phê duyệt đăng nhập qua Telegram không chuyển trạng thái: đường dẫn hỏi kết quả phê duyệt được mở công khai đúng thiết kế (tự xác thực bằng token trình duyệt một lần) thay vì bị hàng rào đăng nhập chuyển hướng, bỏ kiểm tra CSRF/phiên ở bước hỏi kết quả, trang chờ nhận phê duyệt là vào panel ngay, từ chối/hết hạn dừng đếm ngược và báo rõ, lỗi mạng tạm thời tự thử lại. Tin nhắn xác nhận trên Telegram xuống dòng đúng thay vì hiện ký tự 
+.
+- Phê duyệt đăng nhập Telegram chuyển trạng thái đúng: duyệt xong vào panel ngay.
+- Từ chối/hết hạn báo rõ và dừng đếm ngược, lỗi mạng tự thử lại.
+- Tin nhắn xác nhận Telegram xuống dòng đúng.
+
 ## [17.1.30] — 2026-12-28
 
 V17.1.30: Bo góc favicon và logo TMS OS đồng nhất 22.5%: tạo lại favicon, icon PWA, apple-touch-icon và logo trang chủ/panel/đăng nhập với góc trong suốt thật, icon maskable giữ full-bleed cho hệ điều hành tự cắt, logo tùy chỉnh tải lên cũng được bo góc; đường dẫn icon kèm phiên bản để hết kẹt cache icon vuông cũ. Thêm phê duyệt đăng nhập panel qua Telegram: thiết bị tin cậy đăng nhập bình thường bằng mật khẩu, thiết bị lạ nhập đúng mật khẩu vẫn phải được phê duyệt bằng nút trong Telegram trong 5 phút, từ chối/hết hạn/Telegram lỗi đều chặn; trang Cài đặt bật/tắt và thu hồi thiết bị tin cậy, thiết bị hiện tại được tin cậy ngay khi bật.
