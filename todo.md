@@ -881,3 +881,12 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_26_file_preview_test.php` (phân loại từng loại file, js là văn bản, cắt ngắn, render modal, escape XSS); test payload mô phỏng V17.1.25 → V17.1.26 bảo toàn storage/Cloudflare.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.26 (chờ đưa lên GitHub, Cường tự cập nhật).
 - [] Xác minh thực địa trên Xperia: cập nhật V17.1.26, xem trước file js hiện văn bản, ảnh/PDF đúng loại, hộp thoại điện thoại gọn, tiến trình ứng dụng khác trên máy nguyên vẹn.
+
+## Bản V17.1.27 — thẻ Pin ở Tổng quan + website dạng ứng dụng không báo Ngoại tuyến oan
+
+- [x] Cường yêu cầu 28/12/2026 thêm module trạng thái pin chung hàng 4 thẻ Tổng quan (RAM/Dung lượng/Tải hệ thống/Uptime), gọn gàng: nay hàng có 5 thẻ một hàng trên máy tính, thẻ Pin hiện % còn lại, thanh mức pin, dòng phụ Đang sạc/Không sạc/Đã đầy kèm nguồn sạc/nhiệt độ nếu máy báo thật; điện thoại xếp 2 cột, thẻ Pin trải hết hàng, không tràn ngang.
+- [x] Dữ liệu pin đọc qua `termux-battery-status` (Termux:API), dự phòng `/sys/class/power_supply` nếu Android cho phép; cache 30 giây ở máy chủ + endpoint JSON nhẹ tự làm mới 30 giây, không làm chậm panel. Không đọc được pin hiện Không xác định, không báo 0% giả.
+- [x] Sửa mục Website báo Ngoại tuyến oan: website dạng ứng dụng chạy cổng riêng thiếu thư mục gốc hoặc file tĩnh `tms-health.txt` không đạt nay để kiểm tra ứng dụng nền phân xử (Đang xác minh rồi Khỏe khi ứng dụng trả lời), chỉ cổng thật sự không kết nối được mới Ngoại tuyến ngay.
+- [x] Hồi quy: `tests/v17_1_27_dashboard_battery_test.php` (đang sạc/không sạc/đã đầy/cắm không sạc/không dữ liệu/cache 30 giây/5 thẻ một hàng), `tests/v17_1_27_website_health_app_test.php` (ứng dụng 200, file tĩnh 404, thiếu root, cổng chết); test payload mô phỏng V17.1.26 → V17.1.27 bảo toàn storage/Cloudflare.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.27 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.27 trong panel, thẻ Pin hiện đúng % và trạng thái sạc thật của máy, mục Website của ứng dụng đang chạy không còn Ngoại tuyến oan, giao diện điện thoại gọn, tiến trình ứng dụng khác trên máy nguyên vẹn.

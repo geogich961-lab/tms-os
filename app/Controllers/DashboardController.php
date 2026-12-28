@@ -7,7 +7,8 @@ final class DashboardController
         private AuthService $auth,
         private SystemService $system,
         private WebsiteService $websites,
-        private NetworkService $network
+        private NetworkService $network,
+        private ?MonitoringService $monitoring = null
     ) {
     }
 
@@ -25,12 +26,25 @@ final class DashboardController
         tms_view('dashboard.index', [
             'services' => $this->system->serviceStatus(),
             'metrics' => $this->system->metrics(),
+            'battery' => $this->monitoring?->batteryStatus() ?? MonitoringService::unknownBattery(),
             'sites' => $sites,
             'network' => $this->network->details($sites),
             'flash' => tms_pull_flash(),
             'csrf' => tms_csrf_token(),
             'pwaStatus' => 'new',
         ]);
+    }
+
+    /** JSON nhẹ cho thẻ Pin ở Tổng quan tự làm mới mỗi 30 giây (đã cache ở service). */
+    public function battery(): void
+    {
+        $this->guard();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(
+            $this->monitoring?->batteryStatus() ?? MonitoringService::unknownBattery(),
+            JSON_UNESCAPED_UNICODE
+        );
     }
 
     public function action(): void

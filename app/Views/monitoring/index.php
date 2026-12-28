@@ -20,9 +20,9 @@
 <section class="panel-card"><h2>Pin &amp; Nhiệt độ</h2><div class="service-list">
 <?php
 $bat=$data['details']['battery']??[];$pct=$bat['percentage']??null;
-$batLabel=($pct!==null)?((int)$pct.'%'):tms_h((string)($bat['status']??'Không khả dụng'));
+$batLabel=($pct!==null)?((int)$pct.'%'):(string)($bat['state_label']??'Không xác định');
 ?>
-<div class="service-row"><strong>Pin</strong><span style="flex:1;min-width:0;display:flex;align-items:center;gap:10px"><span id="battery-bar-row" style="flex:1;display:<?=($pct===null?'none':'flex')?>;align-items:center"><span class="mini-progress" style="flex:1"><i data-monitor-bar="battery" style="width:<?=max(0,min(100,(int)$pct))?>%;<?=((int)$pct<20?'background:var(--danger, #e11d48)':'')?>"></i></span></span><small style="color:var(--muted);font-size:.8rem;white-space:nowrap" data-monitor-value="battery_label"><?=tms_h($batLabel)?><?php if($pct!==null&&!empty($bat['status'])):?> · <?=tms_h((string)$bat['status'])?><?php endif;?></small></span></div>
+<div class="service-row"><strong>Pin</strong><span style="flex:1;min-width:0;display:flex;align-items:center;gap:10px"><span id="battery-bar-row" style="flex:1;display:<?=($pct===null?'none':'flex')?>;align-items:center"><span class="mini-progress" style="flex:1"><i data-monitor-bar="battery" style="width:<?=max(0,min(100,(int)$pct))?>%;<?=((int)$pct<20?'background:var(--danger, #e11d48)':'')?>"></i></span></span><small style="color:var(--muted);font-size:.8rem;white-space:nowrap" data-monitor-value="battery_label"><?=tms_h($batLabel)?><?php if($pct!==null&&!empty($bat['state_label'])):?> · <?=tms_h((string)$bat['state_label'])?><?php endif;?></small></span></div>
 <div class="service-row" id="battery-health-row" <?=($pct===null?'style="display:none"':'')?>><strong>Sức khỏe pin</strong><span data-monitor-value="battery_health"><?=tms_h((string)($bat['health']??''))?></span></div>
 <div class="service-row" id="battery-current-row" <?=(empty($bat['current'])?'style="display:none"':'')?>><strong>Dòng điện</strong><span data-monitor-value="battery_current"><?=tms_h((string)($bat['current']??''))?></span></div>
 <div class="service-row" id="battery-temp-row" <?=(!($bat['temperature']??null)?'style="display:none"':'')?>><strong>Nhiệt độ pin</strong><span data-monitor-value="battery_temp"><?=tms_h((string)($bat['temperature']??''))?></span>°C</div>

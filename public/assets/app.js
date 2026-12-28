@@ -771,7 +771,7 @@ if(monitorCanvas){
     const map={'device_model':dev.model,'android_version':dev.android_version?('Android '+dev.android_version):'','architecture':det.architecture,'uptime':det.uptime,'memory_used_mb':det.memory_used_mb,'memory_total_mb':det.memory_total_mb,'storage_used_gb':det.storage_used_gb,'storage_total_gb':det.storage_total_gb,'processes':det.processes,'cpu_temp':det.temperature?`${det.temperature}°C`:'Không khả dụng','network_rx':det.network?.rx_mb,'network_tx':det.network?.tx_mb};
     Object.entries(map).forEach(([k,v])=>{const el=$m(`[data-monitor-value="${k}"]`);if(el&&v!==undefined)el.textContent=String(v)});
     const bat=det.battery||{};const pct=bat.percentage;const batLabel=(pct!==null)?(pct+'%'):(bat.status||'Không khả dụng');
-    const labelEl=$m('[data-monitor-value="battery_label"]');if(labelEl)labelEl.textContent=batLabel+(pct!==null&&bat.status?` · ${bat.status}`:'');
+    const labelEl=$m('[data-monitor-value="battery_label"]');if(labelEl)labelEl.textContent=batLabel+(pct!==null&&(bat.state_label||bat.status)?` · ${bat.state_label||bat.status}`:'');
     const hRow=document.getElementById('battery-health-row');if(hRow){hRow.style.display=pct!==null?'flex':'none';const hVal=$m('[data-monitor-value="battery_health"]');if(hVal)hVal.textContent=bat.health||'';}
     const cRow=document.getElementById('battery-current-row');if(cRow){cRow.style.display=bat.current?'flex':'none';const cVal=$m('[data-monitor-value="battery_current"]');if(cVal)cVal.textContent=bat.current||'';}
     const bRow=document.getElementById('battery-bar-row');if(bRow){bRow.style.display=pct!==null?'flex':'none';const bBar=$m('[data-monitor-bar="battery"]');if(bBar){bBar.style.width=pct+'%';bBar.style.background=pct<20?'var(--danger)':'';}const bPct=$m('[data-monitor-value="battery_percent"]');if(bPct)bPct.textContent=pct;}
@@ -780,6 +780,25 @@ if(monitorCanvas){
   }catch(e){}};
   setInterval(update,15000);setTimeout(update,1000);
   window.addEventListener('resize',()=>drawMonitorChart(monitorCanvas,rows));
+}
+
+// ===== Thẻ Pin ở Tổng quan: làm mới 30 giây, endpoint nhẹ + cache ở service =====
+const dashboardBattery=document.querySelector('[data-dashboard-battery]');
+if(dashboardBattery){
+  const pctEl=dashboardBattery.querySelector('[data-battery-percent]');
+  const barEl=dashboardBattery.querySelector('[data-battery-bar]');
+  const detailEl=dashboardBattery.querySelector('[data-battery-detail]');
+  const renderBattery=(bat)=>{
+    const pct=(bat&&typeof bat.percentage==='number')?Math.max(0,Math.min(100,bat.percentage)):null;
+    if(pctEl)pctEl.textContent=pct===null?'Không xác định':`${pct}%`;
+    if(barEl){barEl.style.width=`${pct??0}%`;barEl.style.background=(pct!==null&&pct<20)?'var(--danger)':'';}
+    if(detailEl)detailEl.textContent=(bat&&bat.detail_label)||'Không đọc được dữ liệu pin';
+  };
+  const refreshBattery=async()=>{
+    if(document.hidden)return;
+    try{const r=await fetch('/api/dashboard/battery',{cache:'no-store'});if(r.ok)renderBattery(await r.json());}catch(e){}
+  };
+  setInterval(refreshBattery,30000);
 }
 
 // ===== Notification logic =====
