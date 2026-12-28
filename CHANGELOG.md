@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.29] — 2026-12-28
+
+V17.1.29: Sửa lỗi 502 trang Thùng rác. Gốc lỗi: vòng lặp menu phụ trong header dùng biến items/it ghi đè dữ liệu thùng rác của view, khiến mỗi mục phát PHP Warning Undefined array key, header FastCGI quá lớn và nginx trả 502; nay biến header có tiền tố tms riêng. Đồng thời thùng rác tương thích ngược định dạng cũ trên máy (id 8 hex, dữ liệu tên payload, deleted_at dạng chuỗi, root home): liệt kê, đếm, khôi phục về đúng tên gốc, xóa/dọn cả hai định dạng; meta thiếu khóa được điền mặc định, meta hỏng bỏ qua không phát warning. Trang Sao lưu và Tác vụ định kỳ cũng chuẩn hóa dữ liệu JSON thiếu khóa tương tự.
+- Sửa 502 trang Thùng rác: header không còn ghi đè dữ liệu view.
+- Thùng rác đọc được định dạng cũ id 8 hex/payload/deleted_at chuỗi, khôi phục đúng tên gốc.
+- Meta thiếu khóa điền mặc định, meta hỏng bỏ qua, không PHP Warning hàng loạt.
+
 ## [17.1.28] — 2026-12-28
 
 V17.1.28: Điều chỉnh báo cáo Telegram mỗi giờ theo yêu cầu: bỏ hẳn phần IP (không còn danh sách IP hoạt động, số IP duy nhất và số IP theo đích), giữ tổng yêu cầu, phản hồi 4xx/5xx và truy cập theo Panel/website, đồng thời thêm mục Máy chủ gồm RAM % kèm đã dùng/tổng MB, Dung lượng % kèm đã dùng/tổng GB, Tải hệ thống load average 1 phút, Uptime và Pin % kèm Đang sạc/Không sạc/Đã đầy, nguồn sạc, nhiệt độ nếu máy báo thật. Số liệu lấy đúng nguồn hàng thẻ Tổng quan (SystemService metrics + batteryStatus cache 30 giây) để khớp panel; không đọc được pin ghi Không xác định, không bịa 0%. Lịch gửi mỗi giờ và cấu hình bot/chat giữ nguyên.
