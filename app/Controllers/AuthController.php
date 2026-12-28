@@ -98,13 +98,11 @@ final class AuthController
     {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
+        // Không kiểm tra CSRF/phiên ở đây: trình duyệt đang chờ chưa đăng
+        // nhập, cookie phiên có thể mất (Safari/Cloudflare) làm poll bị chặn
+        // oan. Token trình duyệt một lần 256-bit gắn đúng yêu cầu đã đủ xác
+        // thực và chống đoán mã; sai token pollStatus trả 'invalid'.
         $input = json_decode((string)file_get_contents('php://input'), true);
-        $csrf = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? (is_array($input) ? ($input['csrf'] ?? '') : ''));
-        if (!tms_verify_csrf($csrf)) {
-            http_response_code(403);
-            echo json_encode(['status' => 'invalid']);
-            return;
-        }
         $id = is_array($input) ? (string)($input['id'] ?? '') : '';
         $token = is_array($input) ? (string)($input['token'] ?? '') : '';
         $next = $this->safeNextPath(is_array($input) ? ($input['next'] ?? null) : null);

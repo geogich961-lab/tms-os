@@ -3,7 +3,7 @@ declare(strict_types=1);
 return [
     'name' => 'TMS OS',
     'short_name' => 'TMS OS',
-    'build' => 'Platform V17.1.30',
+    'build' => 'Platform V17.1.31',
     'channel' => 'stable',
     'timezone' => 'Asia/Ho_Chi_Minh',
 ];
