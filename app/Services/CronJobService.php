@@ -252,6 +252,10 @@ final class CronJobService
             }
 
             $job['id'] = $id;
+            // Chuẩn hóa job cũ/thiếu khóa để view không phát PHP Warning hàng loạt.
+            foreach (['name', 'command', 'schedule'] as $field) {
+                $job[$field] = is_string($job[$field] ?? null) ? $job[$field] : '';
+            }
             $jobs[$id] = $job;
         }
 

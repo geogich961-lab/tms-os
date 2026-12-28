@@ -898,3 +898,12 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_28_telegram_hourly_server_test.php` (không IP, đủ 5 thông tin máy chủ đúng số mẫu ảnh Tổng quan, pin thiếu dữ liệu), `tests/access_report_service_test.php`, `tests/access_report_worker_bootstrap_test.php`; test payload mô phỏng V17.1.27 → V17.1.28 bảo toàn storage/Cloudflare.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.28 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
 - [] Xác minh thực địa trên Xperia: cập nhật V17.1.28 trong panel, báo cáo Telegram giờ kế tiếp không còn IP và số RAM/Dung lượng/Tải/Uptime/Pin khớp Tổng quan, tiến trình ứng dụng khác trên máy nguyên vẹn.
+
+## Bản V17.1.29 — sửa lỗi 502 trang Thùng rác
+
+- [x] Cường báo 28/12/2026 vào Thùng rác bị Cloudflare 502, nhật ký nginx: "upstream sent too big header" sau hàng loạt PHP Warning Undefined array key is_dir/name/root/relative/deleted_at/id trong trash.php. Gốc lỗi: vòng lặp menu phụ trong header dùng chung biến `$items`/`$it` ghi đè dữ liệu thùng rác của view (từ V17.1.21), mỗi mục render thành dữ liệu menu thiếu khóa. Nay biến header có tiền tố `tms` riêng, không ghi đè view nào (trang Gói cập nhật dùng `$items` cũng hết bị ảnh hưởng).
+- [x] Thùng rác tương thích ngược định dạng cũ trên máy thật (id 8 hex, dữ liệu tên `payload`, `deleted_at` dạng chuỗi, root `home`): liệt kê/đếm/khôi phục về đúng tên gốc/xóa/dọn sạch hoạt động cả hai định dạng; meta thiếu khóa điền mặc định an toàn (tên từ relative, is_dir/dung lượng từ payload, ngày xóa từ chuỗi/id), meta hỏng hoặc id lệch bỏ qua, tuyệt đối không phát PHP Warning khi render. View thùng rác dùng null coalescing mọi khóa.
+- [x] Rà trang dữ liệu JSON tương tự: Sao lưu (meta thiếu id/scope/note/created_ts) và Tác vụ định kỳ (job thiếu name/command/schedule) chuẩn hóa ở service + null coalescing ở view, tránh warning hàng loạt cùng mẫu.
+- [x] Hồi quy: `tests/v17_1_29_trash_legacy_test.php` (thùng rác hai định dạng + meta thiếu khóa/hỏng/id lệch, render trang thật bắt mọi warning, khôi phục đúng tên, đếm/dọn, chặn id lạ), `tests/file_manager_trash_test.php`; test payload mô phỏng V17.1.28 → V17.1.29 bảo toàn storage/Cloudflare.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.29 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.29 trong panel, trang Thùng rác mở được hiện đủ 7 mục cũ, khôi phục/xóa thử một mục, tiến trình ứng dụng khác trên máy nguyên vẹn.
