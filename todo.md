@@ -890,3 +890,11 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_27_dashboard_battery_test.php` (đang sạc/không sạc/đã đầy/cắm không sạc/không dữ liệu/cache 30 giây/5 thẻ một hàng), `tests/v17_1_27_website_health_app_test.php` (ứng dụng 200, file tĩnh 404, thiếu root, cổng chết); test payload mô phỏng V17.1.26 → V17.1.27 bảo toàn storage/Cloudflare.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.27 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
 - [] Xác minh thực địa trên Xperia: cập nhật V17.1.27 trong panel, thẻ Pin hiện đúng % và trạng thái sạc thật của máy, mục Website của ứng dụng đang chạy không còn Ngoại tuyến oan, giao diện điện thoại gọn, tiến trình ứng dụng khác trên máy nguyên vẹn.
+
+## Bản V17.1.28 — báo cáo Telegram mỗi giờ bỏ IP, thêm thông tin máy chủ
+
+- [x] Cường yêu cầu 28/12/2026 điều chỉnh thông báo Telegram mỗi giờ: bỏ hẳn phần IP (danh sách IP hoạt động, số IP duy nhất, số IP theo đích); giữ tổng yêu cầu, phản hồi 4xx/5xx, truy cập theo Panel/website.
+- [x] Thêm mục Máy chủ như hàng thẻ Tổng quan: RAM % + đã dùng/tổng MB, Dung lượng % + đã dùng/tổng GB, Tải hệ thống load average 1 phút, Uptime, Pin % + Đang sạc/Không sạc/Đã đầy + nguồn sạc/nhiệt độ nếu máy báo thật; lấy đúng `SystemService::metrics()` + `MonitoringService::batteryStatus()` để khớp panel, pin không đọc được ghi Không xác định. Lịch gửi và cấu hình bot/chat giữ nguyên, giao diện trang Tác vụ định kỳ cập nhật chữ tương ứng.
+- [x] Hồi quy: `tests/v17_1_28_telegram_hourly_server_test.php` (không IP, đủ 5 thông tin máy chủ đúng số mẫu ảnh Tổng quan, pin thiếu dữ liệu), `tests/access_report_service_test.php`, `tests/access_report_worker_bootstrap_test.php`; test payload mô phỏng V17.1.27 → V17.1.28 bảo toàn storage/Cloudflare.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.28 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.28 trong panel, báo cáo Telegram giờ kế tiếp không còn IP và số RAM/Dung lượng/Tải/Uptime/Pin khớp Tổng quan, tiến trình ứng dụng khác trên máy nguyên vẹn.

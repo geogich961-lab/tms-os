@@ -2,14 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Tổng hợp access log Nginx theo phần mới thêm và gửi báo cáo quản trị về
- * đúng chat Telegram đã lưu. Không gửi URL, query string, user-agent hay log thô.
+ * Tổng hợp access log Nginx theo phần mới thêm, kèm thông tin máy chủ như
+ * hàng thẻ Tổng quan, rồi gửi về đúng chat Telegram đã lưu. Không gửi IP,
+ * URL, query string, user-agent hay log thô.
  */
 final class AccessReportService
 {
     private const MAX_BYTES_PER_FILE = 2_000_000;
-    private const MAX_IPS_PER_MESSAGE = 42;
-    private const MAX_REPORT_MESSAGES = 3;
     private const REPORT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
     private string $home;
@@ -20,6 +19,7 @@ final class AccessReportService
     public function __construct(
         private CronJobService $cron,
         private TelegramCommandService $telegram,
+        private ?Closure $serverInfoProvider = null,
     ) {
         $this->home = getenv('HOME') ?: '/data/data/com.termux/files/home';
         $dir = $this->home . '/.tms-os';
@@ -64,7 +64,7 @@ final class AccessReportService
         ]);
         $this->ensureScheduledJob(true);
 
-        return $this->status() + ['message' => 'Đã bật báo cáo truy cập chi tiết mỗi giờ. Báo cáo đầu tiên sẽ chỉ lấy lượt truy cập phát sinh sau thời điểm này.'];
+        return $this->status() + ['message' => 'Đã bật báo cáo theo giờ (truy cập + thông tin máy chủ, không kèm IP). Báo cáo đầu tiên sẽ chỉ lấy lượt truy cập phát sinh sau thời điểm này.'];
     }
 
     /** Tắt lịch nhưng giữ cấu hình Nginx để tiếp tục ghi IP đúng cho các tính năng khác. */
@@ -142,7 +142,7 @@ final class AccessReportService
 
     private function collectNewAccess(array $state): array
     {
-        $summary = ['requests' => 0, 'ips' => [], 'destinations' => [], 'status' => ['4xx' => 0, '5xx' => 0], 'truncated_files' => 0];
+        $summary = ['requests' => 0, 'destinations' => [], 'status' => ['4xx' => 0, '5xx' => 0], 'truncated_files' => 0];
         $oldFiles = is_array($state['files'] ?? null) ? $state['files'] : [];
         $nextFiles = [];
 
@@ -177,15 +177,12 @@ final class AccessReportService
     private function addLogLine(array &$summary, string $label, string $line): void
     {
         if (!preg_match('/^([^\s]+)\s+\S+\s+\S+\s+\[[^\]]+\]\s+"[^"]*"\s+(\d{3})\s+/', $line, $matches)) return;
-        $ip = trim($matches[1]);
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) return;
+        if (filter_var(trim($matches[1]), FILTER_VALIDATE_IP) === false) return;
         $status = (int)$matches[2];
 
         $summary['requests']++;
-        $summary['ips'][$ip] = (int)($summary['ips'][$ip] ?? 0) + 1;
-        if (!isset($summary['destinations'][$label])) $summary['destinations'][$label] = ['requests' => 0, 'ips' => []];
+        if (!isset($summary['destinations'][$label])) $summary['destinations'][$label] = ['requests' => 0];
         $summary['destinations'][$label]['requests']++;
-        $summary['destinations'][$label]['ips'][$ip] = (int)($summary['destinations'][$label]['ips'][$ip] ?? 0) + 1;
         if ($status >= 500) $summary['status']['5xx']++;
         elseif ($status >= 400) $summary['status']['4xx']++;
     }
@@ -197,49 +194,80 @@ final class AccessReportService
         $destinations = $summary['destinations'];
         uasort($destinations, static fn(array $a, array $b): int => $b['requests'] <=> $a['requests']);
         $lines = [
-            'TMS OS · Báo cáo truy cập theo giờ',
+            'TMS OS · Báo cáo theo giờ',
             'Mốc gửi: ' . $now,
             '',
-            'Tổng: ' . (int)$summary['requests'] . ' yêu cầu · ' . count($summary['ips']) . ' IP duy nhất',
-            'Phản hồi: ' . (int)$summary['status']['4xx'] . ' × 4xx · ' . (int)$summary['status']['5xx'] . ' × 5xx',
-            '',
-            'Theo đích:',
+            'Truy cập: ' . (int)$summary['requests'] . ' yêu cầu · phản hồi '
+                . (int)$summary['status']['4xx'] . ' × 4xx · ' . (int)$summary['status']['5xx'] . ' × 5xx',
         ];
         if ($destinations === []) {
             $lines[] = '• Chưa ghi nhận request mới kể từ lần báo cáo gần nhất.';
         } else {
             foreach ($destinations as $label => $data) {
-                $lines[] = '• ' . $label . ': ' . (int)$data['requests'] . ' yêu cầu · ' . count($data['ips']) . ' IP';
+                $lines[] = '• ' . $label . ': ' . (int)$data['requests'] . ' yêu cầu';
             }
         }
         if (!empty($summary['truncated_files'])) {
-            $lines[] = '';
             $lines[] = 'Lưu ý: một số log tăng quá nhanh; chỉ phần mới nhất trong kỳ được tổng hợp.';
         }
+        $lines[] = '';
+        $lines[] = 'Máy chủ:';
+        foreach ($this->serverLines() as $line) $lines[] = $line;
+        return [$this->limitTelegramText(implode("\n", $lines))];
+    }
 
-        arsort($summary['ips'], SORT_NUMERIC);
-        $ipEntries = [];
-        foreach ($summary['ips'] as $ip => $count) {
-            $targets = [];
-            foreach ($destinations as $label => $data) {
-                if (isset($data['ips'][$ip])) $targets[] = $label . ': ' . (int)$data['ips'][$ip];
-            }
-            $ipEntries[] = '• ' . $ip . ' — ' . (int)$count . ' yêu cầu' . ($targets ? ' (' . implode(', ', $targets) . ')' : '');
+    /**
+     * Năm thông tin như hàng thẻ Tổng quan, lấy đúng nguồn panel đang dùng:
+     * SystemService::metrics() cho RAM/Dung lượng/Tải/Uptime và
+     * MonitoringService::batteryStatus() cho Pin (cache 30 giây).
+     * @return list<string>
+     */
+    private function serverLines(): array
+    {
+        $metrics = [];
+        $battery = MonitoringService::unknownBattery();
+        try {
+            $info = $this->serverInfoProvider !== null
+                ? ($this->serverInfoProvider)()
+                : self::defaultServerInfo();
+            if (is_array($info['metrics'] ?? null)) $metrics = $info['metrics'];
+            if (is_array($info['battery'] ?? null)) $battery = $info['battery'];
+        } catch (Throwable) {
+            // Lỗi đọc số liệu máy chủ không được chặn báo cáo truy cập.
         }
-        if ($ipEntries === []) return [implode("\n", $lines)];
 
-        $messages = [];
-        $chunks = array_chunk($ipEntries, self::MAX_IPS_PER_MESSAGE);
-        $shown = array_slice($chunks, 0, self::MAX_REPORT_MESSAGES);
-        foreach ($shown as $index => $chunk) {
-            $prefix = $index === 0 ? array_merge($lines, ['', 'IP hoạt động:']) : ['TMS OS · Báo cáo truy cập (tiếp)'];
-            $messages[] = $this->limitTelegramText(implode("\n", array_merge($prefix, $chunk)));
+        $ram = '• RAM: ' . (int)($metrics['memory_percent'] ?? 0) . '% ('
+            . (int)($metrics['memory_used_mb'] ?? 0) . ' / ' . (int)($metrics['memory_total_mb'] ?? 0) . ' MB)';
+        $disk = '• Dung lượng: ' . (int)($metrics['storage_percent'] ?? 0) . '% ('
+            . self::trimNumber((float)($metrics['storage_used_gb'] ?? 0)) . ' / '
+            . self::trimNumber((float)($metrics['storage_total_gb'] ?? 0)) . ' GB)';
+        $load = '• Tải hệ thống: ' . self::trimNumber((float)($metrics['load_1m'] ?? 0))
+            . ' (load average 1 phút)';
+        $uptime = trim((string)($metrics['uptime'] ?? ''));
+        $uptimeLine = '• Uptime: ' . ($uptime !== '' ? $uptime : 'Không xác định');
+        if (!empty($battery['available']) && isset($battery['percentage']) && is_numeric($battery['percentage'])) {
+            $detail = trim((string)($battery['detail_label'] ?? ''));
+            $batteryLine = '• Pin: ' . (int)$battery['percentage'] . '%' . ($detail !== '' ? ' · ' . $detail : '');
+        } else {
+            $batteryLine = '• Pin: Không xác định';
         }
-        if (count($chunks) > self::MAX_REPORT_MESSAGES) {
-            $remaining = max(0, count($ipEntries) - self::MAX_IPS_PER_MESSAGE * self::MAX_REPORT_MESSAGES);
-            $messages[count($messages) - 1] .= "\n… Còn {$remaining} IP không hiển thị để giới hạn tin nhắn.";
-        }
-        return $messages;
+        return [$ram, $disk, $load, $uptimeLine, $batteryLine];
+    }
+
+    /** Nguồn mặc định: đúng SystemService::metrics + batteryStatus của panel. */
+    private static function defaultServerInfo(): array
+    {
+        $system = new SystemService();
+        return [
+            'metrics' => $system->metrics(),
+            'battery' => (new MonitoringService($system))->batteryStatus(),
+        ];
+    }
+
+    /** Số gọn kiểu Việt: 33,15 / 49,8 / 5,15 — bỏ số 0 thừa ở cuối. */
+    private static function trimNumber(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2, ',', ''), '0'), ',');
     }
 
     private function reportNow(): DateTimeImmutable
@@ -294,7 +322,7 @@ final class AccessReportService
         if ($job === null) {
             if (!$enabled) return;
             $this->cron->save([
-                'name' => 'TMS OS · Báo cáo truy cập Telegram mỗi giờ',
+                'name' => 'TMS OS · Báo cáo Telegram mỗi giờ',
                 'command' => $this->workerCommand(),
                 'schedule' => '0 * * * *',
                 'enabled' => true,
