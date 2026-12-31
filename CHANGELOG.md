@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.32] — 2026-12-31
+
+V17.1.32: Giao diện Atmosphere toàn panel theo bản xem thử Cường duyệt: vật liệu chalk nhạt không viền, thẻ nổi raised, ô chỉ số và ô nhập khắc lõm well, nút keycap nổi 5px bấm lún thật, sidebar keypad 12 mục, Tổng quan có dial kim quét tải hệ thống cùng thẻ CPU/RAM/Dung lượng/Pin/Tải/Uptime dạng well từ số liệu thật, trang chủ công khai và đăng nhập cùng chất liệu, đỏ chuyển sắc giữ làm nhấn chủ đạo. Sửa lỗi thừa chữ V trước phiên bản trên trang chủ. CSS thuần không thư viện/CDN, điện thoại một cột nút tối thiểu 44px.
+- Giao diện Atmosphere toàn panel: thẻ nổi, ô khắc lõm, nút keycap bấm lún.
+- Tổng quan có dial tải hệ thống và thẻ CPU thật.
+- Trang chủ hết thừa chữ V, cùng chất liệu Atmosphere.
+
 ## [17.1.31] — 2026-12-28
 
 V17.1.31: Sửa phê duyệt đăng nhập qua Telegram không chuyển trạng thái: đường dẫn hỏi kết quả phê duyệt được mở công khai đúng thiết kế (tự xác thực bằng token trình duyệt một lần) thay vì bị hàng rào đăng nhập chuyển hướng, bỏ kiểm tra CSRF/phiên ở bước hỏi kết quả, trang chờ nhận phê duyệt là vào panel ngay, từ chối/hết hạn dừng đếm ngược và báo rõ, lỗi mạng tạm thời tự thử lại. Tin nhắn xác nhận trên Telegram xuống dòng đúng thay vì hiện ký tự 

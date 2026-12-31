@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.31","build":"20261228-v17.1.31","channel":"stable","version_visible_to_user":true,
-  "released_at":"2026-12-28","name":"TMS OS V17.1.31","version":"17.1.31",
-  "notes":"V17.1.31: Sửa phê duyệt đăng nhập qua Telegram không chuyển trạng thái: đường dẫn hỏi kết quả phê duyệt được mở công khai đúng thiết kế (tự xác thực bằng token trình duyệt một lần) thay vì bị hàng rào đăng nhập chuyển hướng, bỏ kiểm tra CSRF/phiên ở bước hỏi kết quả, trang chờ nhận phê duyệt là vào panel ngay, từ chối/hết hạn dừng đếm ngược và báo rõ, lỗi mạng tạm thời tự thử lại. Tin nhắn xác nhận trên Telegram xuống dòng đúng thay vì hiện ký tự \n.",
-  "features":["Phê duyệt đăng nhập Telegram chuyển trạng thái đúng: duyệt xong vào panel ngay.","Từ chối/hết hạn báo rõ và dừng đếm ngược, lỗi mạng tự thử lại.","Tin nhắn xác nhận Telegram xuống dòng đúng."],
-  "checksum_sha256":"c349c82f140b84edc19f43797fd5d601194f9df24547dfefa7bb2a028014f9c1","build_date":"2026-12-28","version_display":"TMS OS V17.1.31",
-  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-28"
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.32","build":"20261231-v17.1.32","channel":"stable","version_visible_to_user":true,
+  "released_at":"2026-12-31","name":"TMS OS V17.1.32","version":"17.1.32",
+  "notes":"V17.1.32: Giao diện Atmosphere toàn panel theo bản xem thử Cường duyệt: vật liệu chalk nhạt không viền, thẻ nổi raised, ô chỉ số và ô nhập khắc lõm well, nút keycap nổi 5px bấm lún thật, sidebar keypad 12 mục, Tổng quan có dial kim quét tải hệ thống cùng thẻ CPU/RAM/Dung lượng/Pin/Tải/Uptime dạng well từ số liệu thật, trang chủ công khai và đăng nhập cùng chất liệu, đỏ chuyển sắc giữ làm nhấn chủ đạo. Sửa lỗi thừa chữ V trước phiên bản trên trang chủ. CSS thuần không thư viện/CDN, điện thoại một cột nút tối thiểu 44px.",
+  "features":["Giao diện Atmosphere toàn panel: thẻ nổi, ô khắc lõm, nút keycap bấm lún.","Tổng quan có dial tải hệ thống và thẻ CPU thật.","Trang chủ hết thừa chữ V, cùng chất liệu Atmosphere."],
+  "checksum_sha256":"ec913e5b68d66546b0a283317c7e0ee9c22524545de913abb6e535eab7b66233","build_date":"2026-12-31","version_display":"TMS OS V17.1.32",
+  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-31"
 }
