@@ -137,8 +137,8 @@ $check(!str_contains($header, 'as $items') && !str_contains($header, 'as $it)'),
 // Version khớp V17.1.29.
 $app = (string) file_get_contents($root . '/config/app.php');
 $sw = (string) file_get_contents($root . '/public/service-worker.js');
-$check(str_contains($app, 'Platform V17.1.31'), 'config/app.php chưa bump V17.1.31.');
-$check(str_contains($sw, 'tms-os-v17.1.31'), 'service-worker chưa bump V17.1.31.');
+$check(str_contains($app, 'Platform V17.1.32'), 'config/app.php chưa bump V17.1.32.');
+$check(str_contains($sw, 'tms-os-v17.1.32'), 'service-worker chưa bump V17.1.32.');
 
 $rmrf($base);
 echo "PASS: thùng rác hai định dạng liệt kê/render/khôi phục không warning, meta hỏng bỏ qua, đếm/dọn đúng.\n";

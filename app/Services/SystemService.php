@@ -44,7 +44,11 @@ final class SystemService
             'memory_used_mb' => (int)($memory['used_mb'] ?? 0),
             'memory_total_mb' => (int)($memory['total_mb'] ?? 0),
             'memory_percent' => (int)($memory['percent'] ?? 0),
+            'cpu_percent' => $this->cpuPercent(),
+            'cpu_cores' => $this->cpuCores(),
             'load_1m' => round($this->loadAverage(), 2),
+            'load_5m' => round($this->loadAverage(1), 2),
+            'load_15m' => round($this->loadAverage(2), 2),
             'php_version' => PHP_VERSION,
             'architecture' => php_uname('m'),
             'hostname' => gethostname() ?: 'Android',
@@ -103,16 +107,56 @@ final class SystemService
         ];
     }
 
-    private function loadAverage(): float
+    private function loadAverage(int $index = 0): float
     {
         $raw = @file_get_contents('/proc/loadavg');
         if (empty($raw)) {
             $raw = @shell_exec('timeout 1s cat /proc/loadavg 2>/dev/null') ?: '';
         }
-        if (is_string($raw) && preg_match('/^([0-9.]+)/', trim($raw), $m)) {
-            return (float)$m[1];
+        if (is_string($raw)) {
+            $parts = preg_split('/\s+/', trim($raw)) ?: [];
+            if (isset($parts[$index]) && is_numeric($parts[$index])) {
+                return (float)$parts[$index];
+            }
         }
         return 0.0;
+    }
+
+    private function cpuCores(): int
+    {
+        $stat = @file_get_contents('/proc/stat') ?: '';
+        $cores = preg_match_all('/^cpu\d+\s/m', $stat);
+        return $cores > 0 ? $cores : 1;
+    }
+
+    /**
+     * Phần trăm CPU tính từ chênh lệch /proc/stat giữa hai lần đọc metrics,
+     * mẫu trước lưu ở ~/.tms-os/cpu-stat.json. Lần đầu chưa có mẫu thì trả
+     * null để giao diện ghi "Đang đo" thay vì bịa số; không ngủ chờ đo nên
+     * không làm chậm chuyển trang.
+     */
+    private function cpuPercent(): ?int
+    {
+        $stat = @file_get_contents('/proc/stat') ?: '';
+        if (!preg_match('/^cpu\s+((?:\d+\s+){7,}\d+)/m', $stat, $m)) {
+            return null;
+        }
+        $fields = array_map('intval', preg_split('/\s+/', trim($m[1])) ?: []);
+        $idle = ($fields[3] ?? 0) + ($fields[4] ?? 0);
+        $total = array_sum($fields);
+        $cacheFile = $this->home . '/.tms-os/cpu-stat.json';
+        $prev = json_decode((string)@file_get_contents($cacheFile), true);
+        @mkdir(dirname($cacheFile), 0700, true);
+        @file_put_contents($cacheFile, json_encode(['idle' => $idle, 'total' => $total]), LOCK_EX);
+        if (!is_array($prev) || !isset($prev['idle'], $prev['total'])) {
+            return null;
+        }
+        $totalDelta = $total - (int)$prev['total'];
+        $idleDelta = $idle - (int)$prev['idle'];
+        if ($totalDelta <= 0) {
+            return null;
+        }
+        return max(0, min(100, (int)round((1 - $idleDelta / $totalDelta) * 100)));
     }
 
     private function androidUptimeSeconds(): int

@@ -160,7 +160,7 @@ if (extension_loaded('gd')) {
 }
 // CSS bo góc đồng nhất + favicon kèm phiên bản chống cache cũ.
 $landing = (string)file_get_contents($root . '/app/Views/dashboard/landing.php');
-ok17130(str_contains($landing, 'border-radius: 22.5%'), 'Logo trang chủ chưa bo góc 22.5%.');
+ok17130(str_contains($landing, 'border-radius:22.5%'), 'Logo trang chủ chưa bo góc 22.5%.');
 ok17130(str_contains($landing, 'logo-landing.png?v='), 'Logo trang chủ chưa kèm phiên bản chống cache.');
 $css = (string)file_get_contents($root . '/public/assets/app.css');
 ok17130(str_contains($css, '.brand-logo { display: block; object-fit: contain; border-radius: 22.5%; }'), 'Logo panel chưa bo góc đồng nhất.');

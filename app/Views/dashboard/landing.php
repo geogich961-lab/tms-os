@@ -10,101 +10,59 @@
     <link rel="icon" type="image/png" href="/assets/favicon.png?v=<?=tms_asset_version()?>">
     <meta name="theme-color" content="#a70e13">
     <style>
-        body {
-            margin: 0;
-            padding: 0;
-            background: linear-gradient(45deg, #a70e13, #ed1d24, #a70e13);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Inter', sans-serif;
-            color: #fff;
+        /* Atmosphere: vật liệu chalk nhạt không viền, thẻ nổi, nút keycap
+           bấm lún, đỏ chuyển sắc TMS-OS làm nhấn chủ đạo (V17.1.32). */
+        :root{
+            --chalk-50:#fbfcfd;--chalk-100:#f7f9fb;--chalk-350:#edf1f5;--chalk-600:#dfe5ec;
+            --chalk-700:#d1dae3;--chalk-800:#c9d2dc;--ink:#1f2733;--ink-2:#46505e;--ink-3:#5c6775;
+            --red-grad:linear-gradient(45deg,#a70e13,#ed1d24,#a70e13);
+            --raise:0 0 3px rgb(31 39 51/8%),-6px -6px 14px rgb(255 255 255/70%),10px 12px 28px rgb(31 39 51/14%),inset 0 1px 0 #fff;
+            --well:inset 0 0 3px rgb(31 39 51/12%),inset 5px 5px 12px rgb(31 39 51/16%),inset -4px -4px 10px rgb(255 255 255/75%);
         }
-        .landing-container {
-            width: 100%;
-            max-width: 500px;
-            padding: 40px 24px;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            gap: 28px;
+        body{
+            margin:0;padding:20px 14px;background:var(--chalk-600);min-height:100vh;min-height:100dvh;
+            display:flex;align-items:center;justify-content:center;color:var(--ink);
+            font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
         }
-        .brand-section {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            text-align: left;
-            margin-bottom: 10px;
+        .landing-container{
+            width:100%;max-width:500px;padding:34px 26px;text-align:center;
+            display:flex;flex-direction:column;gap:20px;border-radius:30px;
+            background:linear-gradient(160deg,var(--chalk-100),var(--chalk-350));box-shadow:var(--raise);
         }
-        .brand-logo-large {
-            width: 100px;
-            height: 100px;
-            object-fit: contain;
-            border-radius: 22.5%;
-            filter: drop-shadow(0 8px 20px rgba(0,0,0,0.2));
+        .brand-section{display:flex;align-items:center;justify-content:center;gap:18px;text-align:left}
+        .brand-logo-large{
+            width:92px;height:92px;object-fit:contain;border-radius:22.5%;
+            box-shadow:0 4px 0 #7d0a0e,0 12px 22px rgb(237 29 36/35%),inset 0 1px 0 rgb(255 255 255/50%);
         }
-        .brand-info {
-            color: #fef16d; /* Màu vàng sáng Bright Yellow */
-            font-weight: 600;
-            font-size: 1.05rem;
-            line-height: 1.4;
+        .brand-info{color:var(--ink-2);font-weight:600;font-size:1rem;line-height:1.45}
+        .brand-info p{margin:6px 0}
+        .version-tag{
+            display:inline-block;font-weight:800;font-size:1.05rem;margin-top:6px;color:#a70e13;
+            background:var(--chalk-700);box-shadow:inset 2px 2px 5px rgb(31 39 51/16%),inset -1px -1px 3px rgb(255 255 255/75%);
+            padding:4px 14px;border-radius:999px;
         }
-        .brand-info p {
-            margin: 6px 0;
+        .intro-box{
+            background:var(--chalk-700);box-shadow:var(--well);color:var(--ink-2);
+            padding:24px;border-radius:26px;text-align:left;font-size:.98rem;line-height:1.65;font-weight:600;
         }
-        .version-tag {
-            display: inline-block;
-            font-weight: 700;
-            font-size: 1.1rem;
-            margin-top: 4px;
+        .btn-landing,.btn-install{
+            display:block;text-align:center;text-decoration:none;border-radius:18px;font-weight:800;
+            transition:transform 260ms cubic-bezier(.2,.7,.2,1),box-shadow 260ms cubic-bezier(.2,.7,.2,1);
         }
-        .intro-box {
-            background: linear-gradient(45deg, #fcb12b, #fef16d, #fdbc69);
-            color: #a70e13; /* Màu đỏ đậm để nổi bật trên nền vàng */
-            padding: 28px;
-            border-radius: 22px;
-            text-align: left;
-            font-size: 1rem;
-            line-height: 1.6;
-            font-weight: 600;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        .btn-landing{
+            background:var(--red-grad);color:#fff;padding:20px;font-size:1.4rem;
+            box-shadow:0 5px 0 #7d0a0e,0 12px 24px rgb(237 29 36/35%),inset 0 1px 0 rgb(255 255 255/50%);
         }
-        .btn-landing {
-            background: linear-gradient(45deg, #fcb12b, #fef16d, #fdbc69);
-            color: #a70e13; /* Màu đỏ đậm */
-            padding: 22px;
-            border-radius: 22px;
-            font-size: 1.5rem;
-            font-weight: 900;
-            text-decoration: none;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            transition: transform 0.2s, box-shadow 0.2s;
-            display: block;
-            text-align: center;
+        .btn-install{
+            background:linear-gradient(180deg,var(--chalk-50),#eef2f6);color:var(--ink);
+            padding:17px;font-size:1.12rem;line-height:1.3;
+            box-shadow:0 5px 0 var(--chalk-800),0 10px 20px rgb(31 39 51/14%),inset 0 1px 0 #fff;
         }
-        .btn-landing:active {
-            transform: scale(0.97);
-        }
-        .btn-install {
-            background: linear-gradient(45deg, #fcb12b, #fef16d, #fdbc69);
-            color: #a70e13; /* Màu đỏ đậm */
-            padding: 20px;
-            border-radius: 22px;
-            font-size: 1.25rem;
-            font-weight: 900;
-            text-decoration: none;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            display: block;
-            text-align: center;
-            line-height: 1.3;
-        }
-        @media (min-width: 768px) {
-            .landing-container {
-                max-width: 580px;
-            }
-        }
+        .btn-landing:active,.btn-install:active{transform:translateY(4px);transition-duration:90ms}
+        .btn-landing:active{box-shadow:0 1px 0 #7d0a0e,0 5px 12px rgb(237 29 36/35%),inset 0 1px 0 rgb(255 255 255/50%)}
+        .btn-install:active{box-shadow:0 1px 0 var(--chalk-800),0 4px 10px rgb(31 39 51/10%),inset 0 1px 0 #fff}
+        @media (prefers-reduced-motion:reduce){.btn-landing,.btn-install{transition-duration:1ms}.btn-landing:active,.btn-install:active{transform:none}}
+        @media (min-width:768px){.landing-container{max-width:560px}}
     </style>
 </head>
 <body>
@@ -113,7 +71,7 @@
             <img src="/assets/logo-landing.png?v=<?=tms_asset_version()?>" alt="TMS OS" class="brand-logo-large">
             <div class="brand-info">
                 <p>• Bạn đang sử dụng TMS OS Tận dụng thiết bị Android cũ thành một mini VPS.</p>
-                <p>• Phiên bản hiện tại<br><span class="version-tag">V <?=tms_h(preg_replace('/^Platform /','',$build))?></span></p>
+                <p>• Phiên bản hiện tại<br><span class="version-tag"><?=tms_h(preg_replace('/^Platform /','',$build))?></span></p>
             </div>
         </div>
 

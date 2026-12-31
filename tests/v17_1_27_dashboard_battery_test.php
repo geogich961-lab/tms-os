@@ -63,17 +63,17 @@ file_put_contents($home . '/.tms-os/battery-current.json', json_encode([
 $b = $service->batteryStatus();
 expectBattery($b['percentage'] === 66 && $b['state_label'] === 'Đang sạc', 'batteryStatus phải đọc cache còn tươi.');
 
-// View/CSS/JS: thẻ Pin chung hàng 5 thẻ, endpoint làm mới 30 giây.
+// View/CSS/JS: thẻ Pin trong hàng thẻ well, endpoint làm mới 30 giây.
 $view = (string)file_get_contents($root . '/app/Views/dashboard/index.php');
 expectBattery(str_contains($view, 'metric-card-battery') && str_contains($view, 'data-battery-percent'), 'Dashboard thiếu thẻ Pin.');
 expectBattery(str_contains($view, "'Không xác định'"), 'Thẻ Pin thiếu trạng thái Không xác định.');
-expectBattery(substr_count($view, 'class="metric-card') === 5, 'Hàng Tổng quan phải có đúng 5 thẻ.');
+expectBattery(substr_count($view, 'class="metric-card') === 6, 'Tổng quan phải có đúng 6 thẻ well (thêm CPU từ V17.1.32).');
 $css = (string)file_get_contents($root . '/public/assets/app.css');
-expectBattery(str_contains($css, 'grid-template-columns: repeat(5, minmax(0, 1fr))'), 'Desktop phải xếp 5 thẻ một hàng.');
-expectBattery(str_contains($css, '.metric-card-battery { grid-column: 1 / -1; }'), 'Tablet/mobile thẻ Pin phải trải hết hàng, không tràn.');
+expectBattery(str_contains($css, 'grid-template-columns:repeat(3,minmax(0,1fr))'), 'Desktop phải xếp thẻ well 3 cột (Atmosphere V17.1.32).');
+expectBattery(str_contains($css, '.metric-card-battery{grid-column:auto}'), 'Tablet/mobile thẻ Pin nằm trong lưới 2 cột, không tràn.');
 $js = (string)file_get_contents($root . '/public/assets/app.js');
 expectBattery(str_contains($js, '/api/dashboard/battery') && str_contains($js, 'setInterval(refreshBattery,30000)'), 'JS thiếu làm mới thẻ Pin 30 giây.');
 $routes = (string)file_get_contents($root . '/routes/web.php');
 expectBattery(str_contains($routes, "'/api/dashboard/battery'"), 'Thiếu route JSON thẻ Pin.');
 
-echo "PASS: thẻ Pin Tổng quan — đang sạc/không sạc/đã đầy/cắm không sạc, không dữ liệu là Không xác định, cache 30 giây, 5 thẻ một hàng desktop.\n";
+echo "PASS: thẻ Pin Tổng quan — đang sạc/không sạc/đã đầy/cắm không sạc, không dữ liệu là Không xác định, cache 30 giây, 6 thẻ well Atmosphere.\n";
