@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.36] — 2027-01-01
+
+V17.1.36: Vá gốc rễ phụ thuộc khi cập nhật PHP sau sự cố 01/01/2027: bản trước chỉ nâng php/php-* mà không nâng thư viện phụ thuộc, PHP mới thiếu libssl.so.4/libicuio.so.79 nên panel chết. Worker nay cài php/php-* không kèm --only-upgrade để apt kéo cả cây phụ thuộc, kiểm tra thiếu thư viện bằng php -v và ldd trước khi restart engine, thiếu thì tự bổ sung phụ thuộc rồi kiểm tra lại, vẫn hỏng mới quay lại bản cũ. Hướng dẫn khôi phục thủ công bổ sung apt-get upgrade khi thiếu thư viện.
+- Cập nhật PHP kéo cả cây thư viện phụ thuộc, không còn thiếu libssl/libicu.
+- Kiểm tra thiếu thư viện trước khi restart engine, tự bổ sung rồi mới quay lại bản cũ.
+- Hướng dẫn khôi phục bổ sung apt-get upgrade khi thiếu thư viện.
+
 ## [17.1.35] — 2027-01-01
 
 V17.1.35: Vá an toàn cập nhật PHP sau sự cố 01/01/2027 panel chết hẳn khi cập nhật PHP. Cập nhật chuyển sang worker bash độc lập tách khỏi PHP engine: panel chỉ phóng worker rồi trả lời ngay, worker tự apt, restart engine, kiểm tra php -v và panel bằng bash/curl, bản mới không khỏe tự quay lại phiên bản gói cũ. Guardian hoãn sửa PHP khi worker đang cập nhật và bật lại engine khi tiến trình chết. Trang Quản lý PHP thêm trạng thái vòng cập nhật và hướng dẫn khôi phục thủ công trong Termux.
