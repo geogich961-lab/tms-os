@@ -8,6 +8,8 @@
 <?php if($status['candidate_version']!==''):?> · Kho gói: <strong><?=tms_h($status['candidate_version'])?></strong><?php endif;?>
 <?php if($status['last_check_at']!==''):?> · Kiểm tra gần nhất: <?=tms_h(date('d/m/Y H:i',strtotime($status['last_check_at'])?:time()))?><?php endif;?></p>
 <?php if($status['last_result']!==''):?><p class="muted"><?=tms_h($status['last_result'])?></p><?php endif;?>
+<?php $us=$status['update_state']??[]; if(!empty($us['message'])):?><p class="muted">Vòng cập nhật PHP gần nhất: <strong><?=tms_h($us['message'])?></strong><?php if(!empty($us['updated_at'])):?> (<?=tms_h(date('d/m/Y H:i',strtotime($us['updated_at'])?:time()))?>)<?php endif;?></p><?php endif;?>
+<p class="muted">Cập nhật chạy ở nền bằng worker độc lập, panel chỉ chớp vài giây khi PHP engine khởi động lại. Bản mới không khỏe, worker tự quay lại bản cũ.</p>
 <div class="row-actions">
 <form method="post" action="/php/check"><input type="hidden" name="csrf" value="<?=tms_h($csrf)?>"><button class="btn btn-secondary">Kiểm tra cập nhật</button></form>
 <?php if($status['update_kind']==='patch'):?>
@@ -50,5 +52,18 @@
 </div>
 <?php endforeach;?>
 </div>
+</section>
+
+<section class="panel-card">
+<h2>Khôi phục thủ công khi panel không vào được</h2>
+<p class="muted">Nếu cập nhật PHP trục trặc khiến panel 502/mất phản hồi, mở <strong>Termux trên chính thiết bị</strong> và chạy lần lượt:</p>
+<ol>
+<li><code>php -v</code> — xem PHP còn chạy được không, đang bản nào.</li>
+<li><code>tail -n 50 ~/logs/services/php-manager.log</code> — xem vòng cập nhật dừng ở đâu.</li>
+<li><code>dpkg --configure -a</code> rồi <code>apt-get install -f -y</code> — sửa gói cài dở dang nếu có.</li>
+<li><code>bash ~/tms-os/scripts/tms-php-engine.sh restart</code> — bật lại PHP engine, rồi tải lại panel.</li>
+<li>PHP vẫn lỗi: quay lại bản cũ bằng <code>apt-get install -y --allow-downgrades php=&lt;phiên bản cũ&gt;</code> (phiên bản cũ ghi trong <code>~/.tms-os/backups/php-*/packages.txt</code>), sau đó chạy lại lệnh restart ở bước 4.</li>
+<li>Vẫn chưa được: <code>bash ~/tms-os/scripts/tms-guardian.sh restart</code> và <code>bash ~/tms-os/scripts/start-tms.sh</code> để Guardian + toàn bộ dịch vụ lên lại.</li>
+</ol>
 </section>
 <?php require dirname(__DIR__).'/layouts/footer.php';?>

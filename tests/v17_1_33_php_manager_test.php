@@ -58,36 +58,16 @@ $runner = static function (array $cmd, int $timeout) use (&$calls, $candidate): 
     }
     return ['out' => '', 'code' => 0];
 };
-$healthy = true;
-$manager = new PhpManagerService($runner, static function () use (&$healthy): bool { return $healthy; });
-
+// V17.1.35: runUpdate chỉ phóng worker bash tách rời (apt/rollback/health
+// nằm trong worker, test riêng ở v17_1_35_php_update_safety_test.php).
+$manager = new PhpManagerService($runner);
 $checkResult = $manager->checkForUpdate(false);
 $check($checkResult['update_kind'] === 'patch', 'Kiểm tra kho gói giả lập phải thấy bản vá.');
-$update = $manager->runUpdate(false);
-$check($update['ok'] === true, 'Cập nhật bản vá giả lập phải thành công: ' . $update['message']);
-$installCall = implode("\n", $calls);
-$check(str_contains($installCall, 'apt-get install -y --only-upgrade php php-gd php-zip'), 'Cập nhật phải nâng cả php + extension cùng ABI.');
-$check(glob($home . '/.tms-os/backups/php-*/packages.json') !== [], 'Cập nhật phải sao lưu cấu hình/gói trước.');
-
-// Sức khỏe không đạt -> quay lại bản cũ.
-$healthy = false;
 $calls = [];
-$rollback = $manager->runUpdate(false);
-$check($rollback['ok'] === false && !empty($rollback['rolled_back']), 'Sức khỏe không đạt phải quay lại bản cũ.');
-$check(str_contains(implode("\n", $calls), '--allow-downgrades'), 'Quay lại phải cài đúng phiên bản gói cũ.');
-$healthy = true;
-
-// Nhảy nhánh: vòng tự động không bao giờ tự chạy.
-$branchRunner = static function (array $cmd, int $timeout): array {
-    $joined = implode(' ', $cmd);
-    if (str_contains($joined, 'apt-cache policy php')) {
-        return ['out' => "php:\n  Installed: " . PHP_VERSION . "-1\n  Candidate: 99.0.0-1\n", 'code' => 0];
-    }
-    return ['out' => '', 'code' => 0];
-};
-$branchManager = new PhpManagerService($branchRunner, static fn(): bool => true);
-$branch = $branchManager->runUpdate(false);
-$check($branch['ok'] === false && !empty($branch['needs_confirmation']), 'Nhảy nhánh phải chờ xác nhận tay.');
+$update = $manager->runUpdate(false);
+$check($update['ok'] === true && !empty($update['started']), 'Cập nhật phải phóng worker nền: ' . $update['message']);
+$check(str_contains(implode("\n", $calls), 'tms-php-update-worker.sh'), 'runUpdate phải phóng worker bash.');
+$check(!str_contains(implode("\n", $calls), '--only-upgrade'), 'Request panel không được apt trực tiếp nữa.');
 
 // Đa phiên bản đặt riêng: cổng riêng + nginx đúng cổng.
 $versions = $manager->versions();
@@ -123,8 +103,8 @@ $routes = (string)file_get_contents($root . '/routes/web.php');
 foreach (['/php', '/php/check', '/php/update', '/php/auto-update', '/php/install-legacy', '/php/remove-legacy', '/websites/php-version'] as $route) {
     $check(str_contains($routes, "'" . $route . "'"), 'Thiếu route ' . $route);
 }
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.34'), 'Chưa bump V17.1.34.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.34'), 'Service worker chưa bump V17.1.34.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.35'), 'Chưa bump V17.1.35.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.35'), 'Service worker chưa bump V17.1.35.');
 $view = (string)file_get_contents($root . '/app/Views/php/index.php');
 $check(str_contains($view, 'Quản lý PHP') && str_contains($view, 'website legacy'), 'Trang Quản lý PHP thiếu nội dung chính.');
 

@@ -10,6 +10,7 @@ LOCKFILE="$STATE/guardian.lock"
 CFG="$STATE/guardian.conf"
 EVENTS="$LOGDIR/events.jsonl"
 EXTERNAL_UPDATE_LOCK="$STATE/external-update.lock"
+PHP_UPDATE_STATE="$STATE/config/php-update-state.json"
 mkdir -p "$STATE" "$LOGDIR"
 [ -f "$CFG" ] || cat > "$CFG" <<CFG
 ENABLED=1
@@ -52,9 +53,35 @@ repair_allowed(){ # repair_allowed <service>
   count=$(grep -F '"action":"repair"' "$EVENTS" 2>/dev/null | grep -F '"service":"'"$service"'"' | grep -F '"time":"'"$prefix" 2>/dev/null | wc -l | tr -d ' ')
   [ "${count:-0}" -lt "$MAX_REPAIRS_PER_HOUR" ]
 }
+
+# V17.1.35 (sự cố cập nhật PHP 01/01/2027): worker bash cập nhật PHP ghi
+# trạng thái ra file; còn running/rolling_back và file còn tươi (<30 phút)
+# thì Guardian tuyệt đối không restart PHP giữa chừng apt.
+php_update_active(){
+  [ -f "$PHP_UPDATE_STATE" ] || return 1
+  grep -Eq '"status":"(running|rolling_back)"' "$PHP_UPDATE_STATE" 2>/dev/null || return 1
+  local now mtime age
+  now="$(date +%s)"
+  mtime="$(stat -c %Y "$PHP_UPDATE_STATE" 2>/dev/null || stat -f %m "$PHP_UPDATE_STATE" 2>/dev/null || echo 0)"
+  case "$mtime" in ''|*[!0-9]*) mtime=0 ;; esac
+  age=$((now-mtime))
+  [ "$age" -ge 0 ] && [ "$age" -le 1800 ]
+}
+# Nhận diện PHP engine còn tiến trình thật qua cmdline (không tin pidfile).
+php_engine_running(){
+  local d cmdline
+  for d in /proc/[0-9]*; do
+    cmdline="$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null || true)"
+    case "$cmdline" in
+      *'php-fpm: master process'*|*'php-cgi'*'-b 127.0.0.1:9000'*|*'php'*'-S 127.0.0.1:9000'*) return 0 ;;
+    esac
+  done
+  return 1
+}
 repair_php(){
   repair_allowed php || { event warn php repair 'Đã đạt giới hạn tự sửa trong một giờ.' 0; return 1; }
   maintenance_active && { event info php defer 'Đang có ứng dụng thực hiện hot update; Guardian không restart PHP dùng chung.' 1; return 0; }
+  php_update_active && { event info php defer 'Worker đang cập nhật PHP; Guardian không restart PHP giữa chừng.' 1; return 0; }
   event warn php repair 'PHP upstream không phản hồi sau hai lần kiểm tra, bắt đầu phục hồi riêng PHP.' 1
   bash "$ROOT/scripts/tms-php-engine.sh" restart >>"$LOGDIR/guardian.log" 2>&1 9>&- || true
   sleep 1
@@ -128,11 +155,15 @@ check_once(){
     event error nginx down 'Không tìm thấy tiến trình Nginx.' 0
     if [ "$AUTO_REPAIR" = 1 ] && nginx -t >/dev/null 2>&1; then nginx >>"$LOGDIR/guardian.log" 2>&1 9>&- && event info nginx recovered 'Đã khởi động lại Nginx.' 1; fi
   fi
+  if [ "$AUTO_REPAIR" = 1 ] && ! php_update_active && ! maintenance_active && ! php_engine_running; then
+    event warn php repair 'Không thấy tiến trình PHP engine, Guardian bật lại.' 1
+    bash "$ROOT/scripts/tms-php-engine.sh" start >>"$LOGDIR/guardian.log" 2>&1 9>&- || true
+  fi
   panel=skip; website=skip
   [ "${CHECK_PANEL:-1}" = 1 ] && panel=$(http_code 'http://127.0.0.1:8888/')
   [ "${CHECK_WEBSITE:-1}" = 1 ] && website=$(http_code 'http://127.0.0.1:8080/')
   if upstream_bad "$panel" "$website"; then
-    if maintenance_active; then
+    if maintenance_active || php_update_active; then
       event info php defer "Phát hiện upstream tạm lỗi trong maintenance window; panel=$panel website=$website. Bỏ qua auto-repair vòng này." 1
     elif confirm_upstream_failure "$panel" "$website"; then
       [ "$AUTO_REPAIR" = 1 ] && repair_php || true
