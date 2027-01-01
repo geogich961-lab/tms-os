@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.37] — 2027-01-01
+
+V17.1.37: SSH từ xa qua Cloudflare Tunnel cho Xperia Android 7 không cài được Tailscale. Trang Mạng thêm thẻ SSH từ xa: trạng thái sshd cổng 8022/tunnel/tên người dùng Termux, tên miền SSH gợi ý ssh.<domain panel>, hướng dẫn tạo Public Hostname kiểu SSH localhost:8022 và ứng dụng Cloudflare Access chỉ cho email chủ máy; công tắc chỉ bật khi tích xác nhận đã tạo Access. Bật thì sshd tự khởi động cùng TMS-OS, tắt thì gỡ tự khởi động và tùy chọn dừng sshd đã xác minh cmdline. Lệnh SSH sẵn copy cho Windows/macOS/Linux dùng cloudflared access ssh làm ProxyCommand. Không lưu mật khẩu SSH.
+- SSH từ xa qua Cloudflare Tunnel, điều khiển Termux không cần cắm cáp.
+- Bắt buộc xác nhận Cloudflare Access trước khi bật, tránh phơi SSH ra Internet.
+- sshd tự bật cùng TMS-OS, lệnh SSH sẵn copy cho Windows/macOS/Linux.
+
 ## [17.1.36] — 2027-01-01
 
 V17.1.36: Vá gốc rễ phụ thuộc khi cập nhật PHP sau sự cố 01/01/2027: bản trước chỉ nâng php/php-* mà không nâng thư viện phụ thuộc, PHP mới thiếu libssl.so.4/libicuio.so.79 nên panel chết. Worker nay cài php/php-* không kèm --only-upgrade để apt kéo cả cây phụ thuộc, kiểm tra thiếu thư viện bằng php -v và ldd trước khi restart engine, thiếu thì tự bổ sung phụ thuộc rồi kiểm tra lại, vẫn hỏng mới quay lại bản cũ. Hướng dẫn khôi phục thủ công bổ sung apt-get upgrade khi thiếu thư viện.

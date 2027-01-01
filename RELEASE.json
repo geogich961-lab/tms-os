@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.36","build":"20270101-v17.1.36","channel":"stable","version_visible_to_user":true,
-  "released_at":"2027-01-01","name":"TMS OS V17.1.36","version":"17.1.36",
-  "notes":"V17.1.36: Vá gốc rễ phụ thuộc khi cập nhật PHP sau sự cố 01/01/2027: bản trước chỉ nâng php/php-* mà không nâng thư viện phụ thuộc, PHP mới thiếu libssl.so.4/libicuio.so.79 nên panel chết. Worker nay cài php/php-* không kèm --only-upgrade để apt kéo cả cây phụ thuộc, kiểm tra thiếu thư viện bằng php -v và ldd trước khi restart engine, thiếu thì tự bổ sung phụ thuộc rồi kiểm tra lại, vẫn hỏng mới quay lại bản cũ. Hướng dẫn khôi phục thủ công bổ sung apt-get upgrade khi thiếu thư viện.",
-  "features":["Cập nhật PHP kéo cả cây thư viện phụ thuộc, không còn thiếu libssl/libicu.","Kiểm tra thiếu thư viện trước khi restart engine, tự bổ sung rồi mới quay lại bản cũ.","Hướng dẫn khôi phục bổ sung apt-get upgrade khi thiếu thư viện."],
-  "checksum_sha256":"69f70bdea304b64940f27de441c992612195f1273c17ed8bbb8bae160be01170","build_date":"2027-01-01","version_display":"TMS OS V17.1.36",
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.37","build":"20270101-v17.1.37","channel":"stable","version_visible_to_user":true,
+  "released_at":"2027-01-01","name":"TMS OS V17.1.37","version":"17.1.37",
+  "notes":"V17.1.37: SSH từ xa qua Cloudflare Tunnel cho Xperia Android 7 không cài được Tailscale. Trang Mạng thêm thẻ SSH từ xa: trạng thái sshd cổng 8022/tunnel/tên người dùng Termux, tên miền SSH gợi ý ssh.<domain panel>, hướng dẫn tạo Public Hostname kiểu SSH localhost:8022 và ứng dụng Cloudflare Access chỉ cho email chủ máy; công tắc chỉ bật khi tích xác nhận đã tạo Access. Bật thì sshd tự khởi động cùng TMS-OS, tắt thì gỡ tự khởi động và tùy chọn dừng sshd đã xác minh cmdline. Lệnh SSH sẵn copy cho Windows/macOS/Linux dùng cloudflared access ssh làm ProxyCommand. Không lưu mật khẩu SSH.",
+  "features":["SSH từ xa qua Cloudflare Tunnel, điều khiển Termux không cần cắm cáp.","Bắt buộc xác nhận Cloudflare Access trước khi bật, tránh phơi SSH ra Internet.","sshd tự bật cùng TMS-OS, lệnh SSH sẵn copy cho Windows/macOS/Linux."],
+  "checksum_sha256":"e7c9d89d51eb6fe066a5249d507d24029cd50769a5f7b7501eb92f95d746d8d1","build_date":"2027-01-01","version_display":"TMS OS V17.1.37",
   "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2027-01-01"
 }
