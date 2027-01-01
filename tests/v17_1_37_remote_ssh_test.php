@@ -81,7 +81,7 @@ $web = (string)file_get_contents($root . '/routes/web.php');
 $check(str_contains($web, '/network/remote-ssh/enable') && str_contains($web, '/network/remote-ssh/disable'), 'Thiếu route bật/tắt SSH từ xa.');
 $start = (string)file_get_contents($root . '/scripts/start-tms.sh');
 $check(str_contains($start, 'manage_sshd'), 'start-tms chưa tôn trọng công tắc tắt sshd.');
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.39'), 'Chưa bump V17.1.38.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.39'), 'Service worker chưa bump V17.1.38.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.40'), 'Chưa bump V17.1.38.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.40'), 'Service worker chưa bump V17.1.38.');
 
 echo "PASS v17_1_37_remote_ssh_test\n";

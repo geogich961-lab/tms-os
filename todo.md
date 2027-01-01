@@ -1000,3 +1000,11 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_39_autoload_classes_test.php` khẳng định mọi file app/Services + app/Controllers đều có trong danh sách nạp, không trùng, và nạp thật danh sách trong tiến trình con sạch không fatal, class_exists đủ; test payload mô phỏng V17.1.38 → V17.1.39 bảo toàn storage/Cloudflare, assert ZIP chứa đủ ba class trong public/index.php.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.39 (chờ đưa lên GitHub, Cường tự cập nhật trong panel — panel đang 500 nên có thể cần cập nhật qua SSH/Terminal bằng gói ZIP hoặc UpdateService::apply()).
 - [] Xác minh thực địa: Cường cập nhật V17.1.39, panel hết 500 vào được mọi trang, thẻ Quản lý nguồn điện trang Giám sát hiện đúng, nhập IP/token ổ cắm và thử bật/tắt.
+
+## Bản V17.1.40 — sửa nút thẻ Quản lý nguồn điện lạc quẻ
+
+- [x] Cường phản hồi ảnh thẻ Quản lý nguồn điện 01/01/2027: nút Lưu cấu hình đỏ phẳng, Bật/Tắt ổ cắm thử không style, không đúng giao diện Atmosphere. Gốc: monitoring view nút Lưu dùng class btn-primary thiếu btn, nút thử không class.
+- [x] Sửa cả ba về hệ nút keycap: Lưu cấu hình btn btn-primary, Bật/Tắt ổ cắm thử btn phụ; khoảng cách cụm nút token V17.1.34, nút tối thiểu 44px. Rà toàn bộ app/Views không còn nút submit thiếu btn ngoài nút chuyên dụng (sheet-action/modal-close/navdb-tab/explorer-*).
+- [x] Hồi quy `tests/v17_1_40_smart_charging_buttons_test.php` + payload mô phỏng V17.1.39 → V17.1.40.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.40 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
+- [] Xác minh thực địa: Cường cập nhật V17.1.40, thẻ Quản lý nguồn điện nút đúng keycap Atmosphere trên máy tính và điện thoại, không chồng đè.
