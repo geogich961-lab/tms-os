@@ -3078,3 +3078,44 @@ td:first-child{border-radius:14px 0 0 14px}td:last-child{border-radius:0 14px 14
 .website-row{margin-bottom:14px}
 .website-row-meta span{background:var(--chalk-700);box-shadow:var(--well-xs);border:0;border-radius:999px;padding:3px 11px;font-weight:700}
 .tms-checkbox{border:0;background:var(--chalk-700);box-shadow:var(--well-xs);border-radius:8px}
+
+/* ==========================================================================
+   V17.1.34 — Khoảng cách cụm nút chứa đủ bóng keycap (Cường báo 01/01/2027:
+   hàng nút trang Quản lý PHP chồng đè hàng dưới).
+   Gốc rễ: nút keycap Atmosphere có viền cứng 5px + bóng rơi 10–12px tràn
+   xuống dưới mặt nút, trong khi các cụm nút cũ chỉ cách nhau 7–8px và
+   form hàng dưới không có margin — bóng hàng trên đè lên nút hàng dưới.
+   Sửa gốc rễ toàn panel: mọi cụm nút dùng chung khoảng cách dọc 16px /
+   ngang 12px (đủ chứa viền 5px + phần bóng đậm), khối chứa nút xếp chồng
+   nhau cách nhau 16px, hàng danh sách chứa nút chừa thêm đệm dưới.
+   ========================================================================== */
+:root{--btn-gap-row:16px;--btn-gap-col:12px}
+.row-actions,.head-actions,.website-row-actions,.database-row-actions,
+.service-actions,.update-btn-group,.site-actions,.backup-actions,
+.table-actions,.cf-actions,.cf-url-actions,.cfd-hostname-actions,
+.explorer-head-actions,.explorer-toolbar-actions,.trash-actions,
+.cron-job-actions,.preview-actions,.group-subnav,.toolbar-actions,
+.pwa-update-banner .pwa-update-actions,.dialog-actions,.cron-dialog-actions{
+  gap:var(--btn-gap-row) var(--btn-gap-col);
+}
+.action-grid,.site-quick-actions,.site-control-grid,.cfd-btn-grid.two,
+.install-app-card .install-actions,.btn-grid{
+  gap:var(--btn-gap-row) var(--btn-gap-col);
+}
+/* Khối nút/form xếp chồng trong thẻ: hàng dưới không bị bóng hàng trên đè */
+.panel-card>.row-actions+form,.panel-card>form+.row-actions,
+.panel-card>.row-actions+.row-actions,.panel-card>form+form,
+.panel-card>.service-actions+form,.panel-card>form+.service-actions{
+  margin-top:var(--btn-gap-row);
+}
+form.check-line{margin-top:var(--btn-gap-row);flex-wrap:wrap;row-gap:8px}
+/* Hàng danh sách chứa nút: đệm dưới + khoảng cách hàng đủ chứa bóng */
+.rows,.service-list{gap:14px}
+.row,.service-row{padding-bottom:14px}
+.trash-list{gap:14px}
+.trash-item{padding-bottom:14px}
+.os-nav{gap:10px}
+@media (max-width:760px){
+  .row .row-actions,.service-row .row-actions{margin-top:6px}
+  form.check-line .btn{flex:1 1 auto}
+}
