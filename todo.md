@@ -992,3 +992,11 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_38_smart_charging_test.php` — vector miIO mã hóa/gói/checksum/token sai/gói bị sửa, logic ngưỡng, cấu hình token kín quyền 600 không lộ panel/log, vòng canh ổ cắm giả lập chống bật/tắt thừa + Telegram + lỗi thử lại; test payload mô phỏng V17.1.37 → V17.1.38 bảo toàn storage/Cloudflare; hợp đồng route 170 → 172.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.38 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
 - [] Xác minh thực địa: Cường cung cấp IP + token ổ cắm Mi Smart Plug (trích từ Mi Home, đặt IP tĩnh trong router), cập nhật V17.1.38, nhập cấu hình, bấm bật/tắt thử nghe rơ-le ổ cắm, bật vòng canh, xả pin dưới ngưỡng kiểm tra tự bật sạc và đạt ngưỡng trên tự tắt, nhận tin Telegram.
+
+## Bản V17.1.39 — vá lỗi 500 thiếu class sau V17.1.38
+
+- [x] Sự cố thật 01/01/2027: Cường cập nhật V17.1.38, panel lỗi 500 mọi trang — PHP Fatal Class "SmartChargingService" not found tại MonitoringController.php:6. Gốc rễ: public/index.php nạp service theo danh sách cứng, V17.1.38 thêm SmartChargingService + MiioClient nhưng quên thêm vào danh sách nạp.
+- [x] Vá: thêm MiioClient, SmartChargingService vào danh sách nạp public/index.php; rà toàn bộ app/Services + app/Controllers đối chiếu danh sách, phát hiện thêm StuckProcessCleaner cũng thiếu (OperationalAlertsService phía web gọi tới, không phải chỉ cron) nên bổ sung luôn. Không còn class nào thiếu, không có ngoại lệ CLI/cron.
+- [x] Hồi quy: `tests/v17_1_39_autoload_classes_test.php` khẳng định mọi file app/Services + app/Controllers đều có trong danh sách nạp, không trùng, và nạp thật danh sách trong tiến trình con sạch không fatal, class_exists đủ; test payload mô phỏng V17.1.38 → V17.1.39 bảo toàn storage/Cloudflare, assert ZIP chứa đủ ba class trong public/index.php.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.39 (chờ đưa lên GitHub, Cường tự cập nhật trong panel — panel đang 500 nên có thể cần cập nhật qua SSH/Terminal bằng gói ZIP hoặc UpdateService::apply()).
+- [] Xác minh thực địa: Cường cập nhật V17.1.39, panel hết 500 vào được mọi trang, thẻ Quản lý nguồn điện trang Giám sát hiện đúng, nhập IP/token ổ cắm và thử bật/tắt.

@@ -98,8 +98,8 @@ $css = (string) file_get_contents($root . '/public/assets/app.css');
 $check(str_contains($css, '.preview-text') && str_contains($css, '.preview-actions'), 'Thiếu CSS xem trước văn bản/nút.');
 $check(str_contains($css, '@media (max-width: 760px)') && str_contains($css, '.preview-modal-card'), 'Thiếu CSS hộp thoại điện thoại.');
 
-$check(str_contains((string) file_get_contents($root . '/config/app.php'), 'Platform V17.1.38'), 'Chưa bump V17.1.26.');
-$check(str_contains((string) file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.38'), 'Service worker chưa bump V17.1.32.');
+$check(str_contains((string) file_get_contents($root . '/config/app.php'), 'Platform V17.1.39'), 'Chưa bump V17.1.26.');
+$check(str_contains((string) file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.39'), 'Service worker chưa bump V17.1.32.');
 
 $rmrf($base);
 echo "PASS: xem trước V17.1.26 đúng loại từng file, js là văn bản, escape XSS, cắt ngắn, hộp thoại đủ nút.\n";

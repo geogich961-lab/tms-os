@@ -65,8 +65,8 @@ $check(str_contains($landing, 'Truy cập Panel') && str_contains($landing, 'lê
 $check(str_contains($landing, '--chalk-600') && str_contains($landing, 'border-radius:22.5%'), 'Trang chủ chưa chất liệu Atmosphere/logo bo góc.');
 
 // Bump version khớp nhau
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.38'), 'config/app.php chưa bump V17.1.32.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.38'), 'service-worker chưa bump V17.1.32.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.39'), 'config/app.php chưa bump V17.1.32.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.39'), 'service-worker chưa bump V17.1.32.');
 
 // Render thật Tổng quan + trang chủ, bắt warning
 $home = sys_get_temp_dir() . '/tms-atm-test-' . getmypid();
@@ -95,7 +95,7 @@ $flash = null; $csrf = 'x'; $pwaStatus = 'new';
 ob_start();
 include $root . '/app/Views/dashboard/index.php';
 $html = (string)ob_get_clean();
-$build = 'Platform V17.1.38';
+$build = 'Platform V17.1.39';
 ob_start();
 include $root . '/app/Views/dashboard/landing.php';
 $landingHtml = (string)ob_get_clean();
