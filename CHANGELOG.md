@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.35] — 2027-01-01
+
+V17.1.35: Vá an toàn cập nhật PHP sau sự cố 01/01/2027 panel chết hẳn khi cập nhật PHP. Cập nhật chuyển sang worker bash độc lập tách khỏi PHP engine: panel chỉ phóng worker rồi trả lời ngay, worker tự apt, restart engine, kiểm tra php -v và panel bằng bash/curl, bản mới không khỏe tự quay lại phiên bản gói cũ. Guardian hoãn sửa PHP khi worker đang cập nhật và bật lại engine khi tiến trình chết. Trang Quản lý PHP thêm trạng thái vòng cập nhật và hướng dẫn khôi phục thủ công trong Termux.
+- Cập nhật PHP bằng worker bash độc lập, tự quay lại bản cũ nếu bản mới không khỏe.
+- Guardian không restart PHP giữa chừng cập nhật, bật lại engine khi chết.
+- Hướng dẫn khôi phục thủ công khi panel không vào được.
+
 ## [17.1.34] — 2027-01-01
 
 V17.1.34: Sửa lỗi các nút chồng đè lên nhau (Cường báo trang Quản lý PHP): bóng keycap Atmosphere tràn xuống dưới mặt nút trong khi cụm nút cũ chỉ cách nhau 7-8px và form hàng dưới không có margin. Toàn panel dùng chung khoảng cách cụm nút dọc 16px/ngang 12px đủ chứa bóng keycap, khối nút xếp chồng cách nhau 16px, hàng danh sách chứa nút chừa đệm dưới; kiểm chứng render desktop và điện thoại không chồng đè, không tràn ngang.
