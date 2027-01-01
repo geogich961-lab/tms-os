@@ -128,8 +128,8 @@ $controller = (string) file_get_contents($root . '/app/Controllers/FileManagerCo
 $check(str_contains($controller, 'function downloadBatch') && str_contains($controller, 'tms_verify_csrf'), 'Tải hàng loạt thiếu CSRF.');
 
 // 5. Version khớp.
-$check(str_contains((string) file_get_contents($root . '/config/app.php'), 'Platform V17.1.37'), 'Chưa bump V17.1.26.');
-$check(str_contains((string) file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.37'), 'Service worker chưa bump V17.1.32.');
+$check(str_contains((string) file_get_contents($root . '/config/app.php'), 'Platform V17.1.38'), 'Chưa bump V17.1.26.');
+$check(str_contains((string) file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.38'), 'Service worker chưa bump V17.1.32.');
 
 $rmrf($base);
 echo "PASS: Tệp tin V17.1.25 cột sắp xếp, lưới/danh sách, dung lượng thư mục, thuộc tính, chọn tất cả, tải hàng loạt, menu đủ mục, chặn traversal.\n";

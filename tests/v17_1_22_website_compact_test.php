@@ -106,7 +106,7 @@ if (!str_contains($js, 'data-website-search') || !str_contains($js, 'data-websit
 }
 
 // 7. Version bump khớp.
-if (!str_contains($read('config/app.php'), 'Platform V17.1.37')) $fail('config/app.php chưa bump V17.1.32.');
-if (!str_contains($read('public/service-worker.js'), 'tms-os-v17.1.37')) $fail('service-worker chưa bump V17.1.32.');
+if (!str_contains($read('config/app.php'), 'Platform V17.1.38')) $fail('config/app.php chưa bump V17.1.32.');
+if (!str_contains($read('public/service-worker.js'), 'tms-os-v17.1.38')) $fail('service-worker chưa bump V17.1.32.');
 
 echo "PASS: trang Website gọn dạng hàng + chi tiết mở rộng + tìm kiếm, giữ đủ mọi form/chức năng cũ, CSS điện thoại một cột nút 44px, version V17.1.22 khớp.\n";

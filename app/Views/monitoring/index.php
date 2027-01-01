@@ -30,6 +30,42 @@ $batLabel=($pct!==null)?((int)$pct.'%'):(string)($bat['state_label']??'Không x�
 <div class="service-row"><strong>Nhiệt độ CPU</strong><span data-monitor-value="cpu_temp"><?=$temp!==null?tms_h((string)$temp).'°C':'Không khả dụng'?></span></div>
 </div></section>
 
+
+<?php if(!empty($flash)):?><div class="alert <?=($flash['type']??'')==='success'?'alert-success':'alert-error'?>" data-flash-toast="<?=($flash['type']??'')==='success'?'success':'error'?>" hidden><?=tms_h($flash['message']??'')?></div><?php endif;?>
+<?php $sc=$smartCharging??[];?>
+<section class="panel-card" id="smart-charging">
+<div class="section-title-row"><div><p class="eyebrow">Quản lý nguồn điện</p><h2>Ổ cắm Xiaomi Mi Smart Plug</h2></div><span class="status-pill <?=!empty($sc['enabled'])?'running':'stopped'?>"><?=!empty($sc['enabled'])?'Đang bật':'Đang tắt'?></span></div>
+<p>Sony Xperia SO-04J chạy 24/7, dây sạc luôn cắm: tự bật ổ cắm khi pin xuống ngưỡng dưới, tự tắt khi pin đạt ngưỡng trên, đỡ chai pin và đỡ nóng máy. Vòng canh kiểm tra mỗi 5 phút qua mạng nội bộ (miIO), không qua đám mây Xiaomi, và luôn đọc lại trạng thái thật của ổ cắm sau mỗi lệnh — không tin lịch hẹn giờ.</p>
+<div class="service-list">
+<div class="service-row"><strong>Pin hiện tại</strong><span><?=($sc['battery_percent']??null)!==null?tms_h((string)$sc['battery_percent']).'% · '.tms_h((string)($sc['battery_label']??'')):'Không đọc được pin'?></span></div>
+<div class="service-row"><strong>Ổ cắm</strong><span><?php if(empty($sc['configured'])):?>Chưa cấu hình IP/token<?php elseif(($sc['plug_power']??null)===true):?>Đang bật<?php elseif(($sc['plug_power']??null)===false):?>Đang tắt<?php else:?>Không nối được<?php endif;?></span></div>
+<?php if(!empty($sc['plug_error'])):?><div class="service-row"><strong>Cảnh báo</strong><span><?=tms_h((string)$sc['plug_error'])?></span></div><?php endif;?>
+<?php if(!empty($sc['last_action_at'])):?><div class="service-row"><strong>Lần bật/tắt gần nhất</strong><span><?=($sc['last_action']??'')==='on'?'Bật sạc':'Tắt sạc'?> · <?=tms_h(date('d/m/Y H:i',(int)$sc['last_action_at']))?></span></div><?php endif;?>
+<?php if(!empty($sc['last_error'])):?><div class="service-row"><strong>Lỗi gần nhất</strong><span><?=tms_h((string)$sc['last_error'])?></span></div><?php endif;?>
+</div>
+<form method="post" action="/monitoring/smart-charging/save">
+<input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>">
+<label>Địa chỉ IP ổ cắm trong mạng nhà<input type="text" name="plug_ip" value="<?=tms_h((string)($sc['plug_ip']??''))?>" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"></label>
+<label>Token thiết bị (32 ký tự hex)<?=!empty($sc['has_token'])?' — đã lưu, để trống nếu không đổi':''?><input type="password" name="plug_token" value="" placeholder="<?=!empty($sc['has_token'])?'••••••••••••••••':'Dán token trích từ Mi Home'?>" autocomplete="off"></label>
+<label>Bật sạc khi pin ≤ (%)<input type="number" name="on_percent" min="5" max="95" value="<?=(int)($sc['on_percent']??40)?>"></label>
+<label>Tắt sạc khi pin ≥ (%)<input type="number" name="off_percent" min="5" max="95" value="<?=(int)($sc['off_percent']??80)?>"></label>
+<label>Cảnh báo Telegram khi pin ≤ (%) mà không có điện vào<input type="number" name="alert_percent" min="5" max="95" value="<?=(int)($sc['alert_percent']??25)?>"></label>
+<label class="check-line"><input type="checkbox" name="enabled" value="1" <?=!empty($sc['enabled'])?'checked':''?>><span>Bật quản lý nguồn điện</span></label>
+<label class="check-line"><input type="checkbox" name="notify_telegram" value="1" <?=!empty($sc['notify_telegram'])?'checked':''?>><span>Báo Telegram mỗi lần bật/tắt sạc</span></label>
+<button type="submit" class="btn-primary">Lưu cấu hình</button>
+</form>
+<div class="row-actions">
+<form method="post" action="/monitoring/smart-charging/test"><input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>"><input type="hidden" name="power" value="on"><button type="submit">Bật ổ cắm thử</button></form>
+<form method="post" action="/monitoring/smart-charging/test"><input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>"><input type="hidden" name="power" value="off"><button type="submit">Tắt ổ cắm thử</button></form>
+</div>
+<details><summary>Cách lấy IP và token ổ cắm từ Mi Home</summary>
+<ol>
+<li>IP: vào router xem danh sách thiết bị, hoặc Mi Home → ổ cắm → Cài đặt → Thông tin mạng. Nên đặt IP tĩnh/giữ chỗ DHCP cho ổ cắm trong router để IP không đổi.</li>
+<li>Token: cách dễ nhất là dùng công cụ trích token Mi Home trên máy tính (đăng nhập tài khoản Xiaomi, chọn đúng ổ cắm, chép chuỗi token 32 ký tự hex). Token là chìa khóa điều khiển ổ cắm trong mạng nhà: chỉ nhập tại đây trong panel, tuyệt đối không gửi qua chat hay chia sẻ cho ai. Panel không hiện lại token sau khi lưu.</li>
+<li>Dán IP + token vào form trên, bấm Lưu, rồi bấm Bật/Tắt ổ cắm thử để kiểm chứng trước khi bật vòng canh.</li>
+</ol></details>
+</section>
+
 <section class="panel-card"><h2>Mạng</h2><div class="service-list">
 <div class="service-row"><strong>Network RX / TX</strong><span><span data-monitor-value="network_rx"><?=tms_h((string)($data['details']['network']['rx_mb']??0))?></span> / <span data-monitor-value="network_tx"><?=tms_h((string)($data['details']['network']['tx_mb']??0))?></span> MB</span></div>
 </div></section>
