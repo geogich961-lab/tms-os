@@ -83,9 +83,9 @@ try {
     $out = tms_capture(function () use ($router) { $router->dispatch('GET', '/api/updates/run', fn(): bool => false); });
     expectSec($out === 'RUN-OK', '/api/updates/run phải public (xác thực bằng token riêng).');
 
-    // ===== web.php thật: hợp đồng 168 route + 7 path public (phân tích tĩnh) =====
+    // ===== web.php thật: hợp đồng 170 route + 7 path public (phân tích tĩnh) =====
     $web = (string)file_get_contents($root . '/routes/web.php');
-    expectSec(preg_match_all('/\$router->(?:get|post)\(/', $web) === 168, 'web.php phải đăng ký đúng 168 route.');
+    expectSec(preg_match_all('/\$router->(?:get|post)\(/', $web) === 170, 'web.php phải đăng ký đúng 170 route.');
     foreach (['/', '/login', '/login/approval-status', '/telegram/webhook', '/status', '/api/public-status', '/api/updates/run'] as $p) {
         expectSec(str_contains($web, "\$router->public('" . $p . "');"), 'web.php phải khai báo public cho ' . $p);
     }

@@ -30,7 +30,15 @@ DBMODE="$(cat "$HOME/.tms-os/db-mode" 2>/dev/null || echo mariadb)"
 if [ "$DBMODE" = "mariadb" ]; then
   pgrep -f mariadbd >/dev/null 2>&1 || mariadbd-safe --datadir="$PREFIX/var/lib/mysql" >"$HOME/logs/services/mariadb.log" 2>&1 &
 fi
-pgrep -x sshd >/dev/null 2>&1 || sshd
+# V17.1.37: SSH từ xa qua Cloudflare Tunnel — khi Cường đã tắt công tắc
+# trong panel (manage_sshd) thì không tự bật sshd nữa; chưa từng chạm
+# công tắc thì giữ hành vi cũ (sshd luôn chạy cho mạng nội bộ).
+REMOTE_SSH_CFG="$HOME/.tms-os/config/remote-ssh.json"
+if [ -f "$REMOTE_SSH_CFG" ] && grep -q '"manage_sshd": true' "$REMOTE_SSH_CFG" && ! grep -q '"enabled": true' "$REMOTE_SSH_CFG"; then
+  echo '[INFO] SSH từ xa đang tắt trong panel — không tự bật sshd.' >>"$HOME/logs/services/sshd.log"
+else
+  pgrep -x sshd >/dev/null 2>&1 || sshd
+fi
 # Redis là dịch vụ tùy chọn. Chỉ khôi phục sau reboot khi người dùng đã cài
 # redis-server; thất bại của Redis không được làm gián đoạn Panel, PHP, Nginx
 # hoặc database SQLite/MariaDB.

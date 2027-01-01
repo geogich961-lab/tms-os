@@ -3119,3 +3119,18 @@ form.check-line{margin-top:var(--btn-gap-row);flex-wrap:wrap;row-gap:8px}
   .row .row-actions,.service-row .row-actions{margin-top:6px}
   form.check-line .btn{flex:1 1 auto}
 }
+
+/* V17.1.37 — SSH từ xa qua Cloudflare Tunnel (trang Mạng) */
+.remote-ssh-card{margin-top:18px}
+.remote-ssh-intro,.remote-ssh-note{color:var(--muted);line-height:1.55}
+.remote-ssh-warning{margin-top:14px}
+.remote-ssh-steps{margin:14px 0;padding-left:22px;display:grid;gap:8px;line-height:1.55}
+.remote-ssh-form{margin-top:14px;display:grid;gap:12px}
+.remote-ssh-field{display:grid;gap:6px;font-weight:600}
+.remote-ssh-field input{min-height:44px;width:100%;box-sizing:border-box}
+.remote-ssh-commands{display:grid;gap:12px;margin-top:14px}
+.remote-ssh-command{display:grid;gap:6px}
+.remote-ssh-command span{font-weight:600}
+.remote-ssh-command code{display:block;padding:12px;border-radius:14px;background:var(--well,#eef0f4);box-shadow:inset 2px 2px 6px rgba(0,0,0,.08);overflow-wrap:anywhere;line-height:1.5}
+.remote-ssh-command .btn{justify-self:start;min-height:44px}
+@media (max-width:760px){.remote-ssh-command .btn{width:100%}}

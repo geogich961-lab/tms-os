@@ -103,8 +103,8 @@ $routes = (string)file_get_contents($root . '/routes/web.php');
 foreach (['/php', '/php/check', '/php/update', '/php/auto-update', '/php/install-legacy', '/php/remove-legacy', '/websites/php-version'] as $route) {
     $check(str_contains($routes, "'" . $route . "'"), 'Thiếu route ' . $route);
 }
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.36'), 'Chưa bump V17.1.36.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.36'), 'Service worker chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.37'), 'Chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.37'), 'Service worker chưa bump V17.1.36.');
 $view = (string)file_get_contents($root . '/app/Views/php/index.php');
 $check(str_contains($view, 'Quản lý PHP') && str_contains($view, 'website legacy'), 'Trang Quản lý PHP thiếu nội dung chính.');
 
