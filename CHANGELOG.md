@@ -1,4 +1,10 @@
 # Changelog
+## [17.1.41] — 2027-01-01
+
+V17.1.41: phá vòng kẹt phát hành V17.1.39/V17.1.40 — payload test dựng source nền từ tag phát hành của bản ngay trước, bản trước chưa phát hành được thì không có tag, tar lỗi, workflow FAILED; máy local có .build cũ nên PASS giả. Nay helper tests/payload_base.php dự phòng lấy source nền từ commit bump/merge trong lịch sử git hoặc tag gần nhất, vẫn mô phỏng nâng cấp thật bảo toàn storage/Cloudflare. Kèm sửa các test ghim version cũ đang FAIL tại main (V17.1.23/24/32/36) sang kiểm tra động khớp config/service-worker. Gồm toàn bộ V17.1.39 vá lỗi 500 thiếu class và V17.1.40 nút Quản lý nguồn điện đúng giao diện.
+- Payload test dựng nền dự phòng lịch sử git, hết kẹt phát hành khi bản trước chưa có tag.
+- Test ghim version kiểm tra động, không FAIL oan mỗi lần bump.
+
 ## [17.1.38] — 2027-01-01
 
 V17.1.38: Quản lý nguồn điện cho Sony Xperia SO-04J chạy 24/7 qua ổ cắm Xiaomi Mi Smart Plug (Mi Home) bằng giao thức miIO nội bộ UDP 54321, PHP thuần không thư viện ngoài, hỗ trợ cả lệnh set_power và MIoT set_properties. Trang Giám sát thêm thẻ Quản lý nguồn điện: pin hiện tại, trạng thái ổ cắm, ngưỡng bật mặc định 40% / tắt 80% chỉnh được, nút bật/tắt thử, nhật ký lần bật/tắt gần nhất, hướng dẫn lấy IP/token từ Mi Home. Vòng canh cron 5 phút chỉ đổi trạng thái khi cần, sau mỗi lệnh đọc lại trạng thái thật của ổ cắm xác nhận và thử lại tối đa 3 lần (bài học lịch Mi Home không chạy làm sập máy 12/11/2026), báo Telegram khi bật/tắt và khi pin thấp mà không có điện vào (lặp tối đa mỗi 30 phút), lỗi ổ cắm ghi log thử lại vòng sau. Token lưu quyền 600, không hiện lại trong panel, không ghi vào log; mặc định tắt tới khi nhập IP/token và bật.
