@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.33","build":"20270101-v17.1.33","channel":"stable","version_visible_to_user":true,
-  "released_at":"2027-01-01","name":"TMS OS V17.1.33","version":"17.1.33",
-  "notes":"V17.1.33: Quản lý PHP trong Dịch vụ: phiên bản đang chạy, kiểm tra kho gói, cập nhật bản vá có sao lưu cấu hình và kiểm tra sức khỏe, công tắc tự động cập nhật bản vá 04:15 hằng ngày, nhảy nhánh PHP luôn cần xác nhận tay. PHP cũ cho website legacy: cài PHP 7.4 đặt riêng từ kho cộng đồng TUR bằng trích xuất gói vào thư mục riêng, chọn phiên bản PHP riêng cho từng website qua cổng FastCGI riêng; PHP 8.0-8.4 không có gói cài song song trên Termux/TUR nên ghi rõ chưa có nguồn. Panel luôn chạy PHP hệ thống.",
-  "features":["Quản lý PHP: kiểm tra và cập nhật bản vá an toàn, tự động cập nhật tùy chọn.","Cài PHP 7.4 đặt riêng cho website cũ, chọn PHP riêng từng website.","Nhảy nhánh PHP cần xác nhận tay, không tự động."],
-  "checksum_sha256":"a19d9d2ea2b5f0355761a4d0922d60f394811aac912fcfbb887a500baa1ad1a5","build_date":"2027-01-01","version_display":"TMS OS V17.1.33",
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.34","build":"20270101-v17.1.34","channel":"stable","version_visible_to_user":true,
+  "released_at":"2027-01-01","name":"TMS OS V17.1.34","version":"17.1.34",
+  "notes":"V17.1.34: Sửa lỗi các nút chồng đè lên nhau (Cường báo trang Quản lý PHP): bóng keycap Atmosphere tràn xuống dưới mặt nút trong khi cụm nút cũ chỉ cách nhau 7-8px và form hàng dưới không có margin. Toàn panel dùng chung khoảng cách cụm nút dọc 16px/ngang 12px đủ chứa bóng keycap, khối nút xếp chồng cách nhau 16px, hàng danh sách chứa nút chừa đệm dưới; kiểm chứng render desktop và điện thoại không chồng đè, không tràn ngang.",
+  "features":["Sửa nút chồng đè toàn panel: khoảng cách cụm nút chứa đủ bóng keycap.","Trang Quản lý PHP và các trang nhiều nút hết chồng hàng."],
+  "checksum_sha256":"0c7fdc70ccce00f74ee1cef904d5849b6656eed5f0fbbe4856c1f202de24c16e","build_date":"2027-01-01","version_display":"TMS OS V17.1.34",
   "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2027-01-01"
 }

@@ -1,4 +1,10 @@
 # Changelog
+## [17.1.34] — 2027-01-01
+
+V17.1.34: Sửa lỗi các nút chồng đè lên nhau (Cường báo trang Quản lý PHP): bóng keycap Atmosphere tràn xuống dưới mặt nút trong khi cụm nút cũ chỉ cách nhau 7-8px và form hàng dưới không có margin. Toàn panel dùng chung khoảng cách cụm nút dọc 16px/ngang 12px đủ chứa bóng keycap, khối nút xếp chồng cách nhau 16px, hàng danh sách chứa nút chừa đệm dưới; kiểm chứng render desktop và điện thoại không chồng đè, không tràn ngang.
+- Sửa nút chồng đè toàn panel: khoảng cách cụm nút chứa đủ bóng keycap.
+- Trang Quản lý PHP và các trang nhiều nút hết chồng hàng.
+
 ## [17.1.33] — 2027-01-01
 
 V17.1.33: Quản lý PHP trong Dịch vụ: phiên bản đang chạy, kiểm tra kho gói, cập nhật bản vá có sao lưu cấu hình và kiểm tra sức khỏe, công tắc tự động cập nhật bản vá 04:15 hằng ngày, nhảy nhánh PHP luôn cần xác nhận tay. PHP cũ cho website legacy: cài PHP 7.4 đặt riêng từ kho cộng đồng TUR bằng trích xuất gói vào thư mục riêng, chọn phiên bản PHP riêng cho từng website qua cổng FastCGI riêng; PHP 8.0-8.4 không có gói cài song song trên Termux/TUR nên ghi rõ chưa có nguồn. Panel luôn chạy PHP hệ thống.
