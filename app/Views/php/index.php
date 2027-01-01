@@ -61,6 +61,7 @@
 <li><code>php -v</code> — xem PHP còn chạy được không, đang bản nào.</li>
 <li><code>tail -n 50 ~/logs/services/php-manager.log</code> — xem vòng cập nhật dừng ở đâu.</li>
 <li><code>dpkg --configure -a</code> rồi <code>apt-get install -f -y</code> — sửa gói cài dở dang nếu có.</li>
+<li>Nếu <code>php -v</code> báo thiếu thư viện kiểu <code>libssl.so.4</code>/<code>libicuio.so.79</code> not found: chạy <code>apt-get update &amp;&amp; apt-get upgrade -y</code> để nâng đồng bộ thư viện phụ thuộc, rồi <code>php -v</code> kiểm tra lại.</li>
 <li><code>bash ~/tms-os/scripts/tms-php-engine.sh restart</code> — bật lại PHP engine, rồi tải lại panel.</li>
 <li>PHP vẫn lỗi: quay lại bản cũ bằng <code>apt-get install -y --allow-downgrades php=&lt;phiên bản cũ&gt;</code> (phiên bản cũ ghi trong <code>~/.tms-os/backups/php-*/packages.txt</code>), sau đó chạy lại lệnh restart ở bước 4.</li>
 <li>Vẫn chưa được: <code>bash ~/tms-os/scripts/tms-guardian.sh restart</code> và <code>bash ~/tms-os/scripts/start-tms.sh</code> để Guardian + toàn bộ dịch vụ lên lại.</li>

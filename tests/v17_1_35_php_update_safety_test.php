@@ -27,7 +27,7 @@ $stub = static function (string $name, string $body) use ($bin): void {
     chmod($bin . '/' . $name, 0755);
 };
 $stub('apt-cache', 'state=$(cat "' . $tmp . '/pkg-state"); installed=$(echo "$state"|sed -n s/installed=//p); candidate=$(echo "$state"|sed -n s/candidate=//p); printf "php:\n  Installed: %s\n  Candidate: %s\n" "$installed" "$candidate"');
-$stub('apt-get', 'echo "apt-get $*" >> "' . $tmp . '/apt.log"; case "$*" in *--allow-downgrades*) sed -i "s/^installed=.*/installed=8.5.1-1/;s/^health=.*/health=ok/" "' . $tmp . '/pkg-state";; *--only-upgrade*) sed -i "s/^installed=.*/installed=8.5.14-2/" "' . $tmp . '/pkg-state";; esac; exit 0');
+$stub('apt-get', 'echo "apt-get $*" >> "' . $tmp . '/apt.log"; case "$*" in *--allow-downgrades*) sed -i "s/^installed=.*/installed=8.5.1-1/;s/^health=.*/health=ok/" "' . $tmp . '/pkg-state";; *install*php*) sed -i "s/^installed=.*/installed=8.5.14-2/" "' . $tmp . '/pkg-state";; esac; exit 0');
 $stub('dpkg-query', 'printf "php install ok installed\nphp-curl install ok installed\n"');
 $stub('dpkg', 'exit 0');
 $stub('php', 'grep -q "^health=ok" "' . $tmp . '/pkg-state" && { echo "PHP 8.5.14"; exit 0; }; echo "php: error while loading shared libraries" >&2; exit 127');
@@ -45,7 +45,7 @@ $state = static fn(): array => json_decode((string)@file_get_contents($home . '/
 // 1. Cập nhật bản vá thành công.
 [, $code] = $runWorker('run');
 $check($code === 0 && ($state()['status'] ?? '') === 'success', 'Cập nhật bản vá khỏe phải success.');
-$check(str_contains((string)file_get_contents($tmp . '/apt.log'), '--only-upgrade'), 'Worker phải apt --only-upgrade.');
+$check(!str_contains((string)file_get_contents($tmp . '/apt.log'), '--only-upgrade'), 'Worker không được --only-upgrade (V17.1.36 kéo cả phụ thuộc).');
 $check(is_file($home . '/engine.log'), 'Worker phải restart engine bằng bash.');
 $check(!is_file($home . '/.tms-os/external-update.lock'), 'Xong việc phải gỡ maintenance lock.');
 
@@ -62,7 +62,7 @@ file_put_contents($tmp . '/pkg-state', "installed=8.5.14-2\ncandidate=8.6.0-1\nh
 file_put_contents($tmp . '/apt.log', '');
 $runWorker('auto');
 $check(($state()['status'] ?? '') === 'needs_confirmation', 'Tự động gặp nhảy nhánh phải chờ xác nhận.');
-$check(!str_contains((string)file_get_contents($tmp . '/apt.log'), '--only-upgrade'), 'Nhảy nhánh chưa xác nhận không được cài.');
+$check(!str_contains((string)file_get_contents($tmp . '/apt.log'), 'install -y'), 'Nhảy nhánh chưa xác nhận không được cài.');
 
 // 4. Service chỉ phóng worker tách rời, không apt/restart trong request.
 $svc = (string)file_get_contents($root . '/app/Services/PhpManagerService.php');
@@ -81,6 +81,6 @@ foreach (['Khôi phục thủ công', 'dpkg --configure -a', 'tms-php-engine.sh 
     $check(str_contains($view, $needle), "Trang Quản lý PHP thiếu hướng dẫn: $needle");
 }
 
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.35'), 'Chưa bump V17.1.35.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.35'), 'Service worker chưa bump V17.1.35.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.36'), 'Chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.36'), 'Service worker chưa bump V17.1.36.');
 echo "PASS v17_1_35_php_update_safety_test\n";

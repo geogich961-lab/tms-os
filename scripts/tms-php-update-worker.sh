@@ -1,5 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# tms-php-update-worker.sh — cập nhật PHP hệ thống bằng bash độc lập (V17.1.35).
+# tms-php-update-worker.sh — cập nhật PHP hệ thống bằng bash độc lập (V17.1.36).
+#
+# V17.1.36: gốc rễ phụ thuộc của sự cố 01/01/2027 đã rõ — cập nhật chỉ nâng
+# php/php-* (--only-upgrade) mà không nâng thư viện phụ thuộc, PHP 8.5.14 mới
+# thiếu libssl.so.4 rồi libicuio.so.79 nên không chạy được, panel chết;
+# khôi phục bằng apt-get upgrade toàn bộ 98 gói. Worker nay cài php/php-*
+# không kèm --only-upgrade để apt kéo cả cây phụ thuộc mới, kiểm tra thiếu
+# thư viện (php -v + ldd) trước khi restart engine, thiếu thì tự bổ sung
+# phụ thuộc rồi kiểm tra lại, vẫn hỏng mới quay lại bản cũ.
 #
 # Sự cố 01/01/2027: cập nhật PHP chạy đồng bộ trong request panel, tự restart
 # PHP engine đang phục vụ chính request đó; health check + rollback nằm trong
@@ -64,6 +72,41 @@ installed_packages(){
     | awk '$2=="install" && $3=="ok" && $4=="installed"{print $1}' | sort -u
 }
 php_binary_ok(){ php -v >/dev/null 2>&1; }
+missing_libraries(){ # in danh sách thư viện .so PHP đang thiếu (nếu nhận diện được)
+  local out libs='' php_bin
+  out="$(php -v 2>&1 || true)"
+  libs="$(printf '%s\n' "$out" | grep -oE 'lib[A-Za-z0-9_.+-]+\.so(\.[0-9]+)*' 2>/dev/null | sort -u | tr '\n' ' ')"
+  php_bin="$(command -v php 2>/dev/null || true)"
+  if [ -n "$php_bin" ] && command -v ldd >/dev/null 2>&1; then
+    libs="$libs $(ldd "$php_bin" 2>/dev/null | awk '/not found/{print $1}' | sort -u | tr '\n' ' ')"
+  fi
+  printf '%s' "$libs" | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' '
+}
+ensure_php_dependencies(){ # ensure_php_dependencies <packages> <installed> <candidate>
+  # Kiểm tra trước khi restart engine: PHP mới thiếu thư viện phụ thuộc thì
+  # tự cài bổ sung cây phụ thuộc (apt kéo theo khi cài php/php-*) rồi kiểm
+  # tra lại, tối đa 2 vòng. Trả 0 khi php -v chạy và không thiếu thư viện.
+  local packages="$1" installed="$2" candidate="$3" round=0 missing
+  while :; do
+    missing="$(missing_libraries)"
+    if php_binary_ok && [ -z "$(printf '%s' "$missing" | tr -d ' ')" ]; then
+      [ "$round" -gt 0 ] && log 'Đã bổ sung đủ phụ thuộc, PHP chạy lại bình thường.'
+      return 0
+    fi
+    round=$((round+1))
+    if [ "$round" -gt 2 ]; then
+      log "PHP vẫn không chạy được sau $((round-1)) vòng bổ sung phụ thuộc (thiếu:${missing:- không rõ}); sẽ quay lại bản cũ."
+      return 1
+    fi
+    log "PHP mới thiếu thư viện phụ thuộc (${missing:- không rõ tên}); bổ sung cây phụ thuộc vòng $round bằng apt-get install php/php-* + install -f."
+    write_state running "PHP mới thiếu thư viện phụ thuộc (${missing:- đang kiểm tra}), đang bổ sung phụ thuộc…" "$installed" "$candidate"
+    # Không --only-upgrade: apt phải được nâng cả thư viện phụ thuộc mới.
+    # shellcheck disable=SC2086
+    apt-get install -y -o Dpkg::Options::=--force-confold $packages >>"$LOG" 2>&1 || true
+    apt-get install -f -y >>"$LOG" 2>&1 || true
+    touch "$MAINTENANCE_LOCK" 2>/dev/null || true
+  done
+}
 panel_ok(){
   local code
   code="$(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$PANEL_URL" 2>/dev/null || printf '000')"
@@ -145,15 +188,24 @@ run_update(){ # run_update <allow_branch 0|1>
   log "Bắt đầu cập nhật PHP $installed -> $candidate ($kind) bằng worker bash; gói:$packages; sao lưu $backup_dir"
   write_state running "Đang cập nhật PHP $installed → $candidate…" "$installed" "$candidate"
 
+  # Cài php/php-* KHÔNG kèm --only-upgrade để apt nâng cả cây thư viện phụ
+  # thuộc (openssl, libicu…) lên bản PHP mới cần — thiếu bước này là gốc rễ
+  # sự cố 01/01/2027 (libssl.so.4/libicuio.so.79 not found, panel chết).
   # shellcheck disable=SC2086
-  if ! apt-get install -y --only-upgrade -o Dpkg::Options::=--force-confold $packages >>"$LOG" 2>&1; then
+  if ! apt-get install -y -o Dpkg::Options::=--force-confold $packages >>"$LOG" 2>&1; then
     log 'apt cài gói PHP thất bại; thử sửa trạng thái gói dở dang (dpkg --configure -a, apt-get install -f).'
     dpkg --configure -a >>"$LOG" 2>&1 || true
     apt-get install -f -y >>"$LOG" 2>&1 || true
   fi
 
-  restart_engine
-  if health_ok; then
+  # Kiểm tra thiếu thư viện TRƯỚC khi restart engine; thiếu thì tự bổ sung
+  # phụ thuộc rồi kiểm tra lại, vẫn hỏng mới rơi xuống nhánh quay lại bản cũ.
+  if ensure_php_dependencies "$packages" "$installed" "$candidate"; then
+    restart_engine
+  else
+    log 'Bỏ qua restart engine vì PHP mới vẫn thiếu phụ thuộc; chuyển sang quay lại bản cũ.'
+  fi
+  if php_binary_ok && health_ok; then
     local now; now="$(policy_field php Installed)"
     write_state success "Đã cập nhật PHP lên ${now:-$candidate}, panel khỏe." "$installed" "${now:-$candidate}"
     clear_maintenance; log "Cập nhật PHP thành công: $installed -> ${now:-$candidate}."
