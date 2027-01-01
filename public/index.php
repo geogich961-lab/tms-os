@@ -17,11 +17,11 @@ require $basePath . '/app/Core/Router.php';
 require $basePath . '/app/Core/CommandRunner.php';
 require $basePath . '/app/Core/NginxCompatibility.php';
 
-foreach (['AuthService', 'UnifiedSystemCoreService', 'SystemService', 'FileManagerService', 'WebsiteHealthService', 'WebsiteMetadataService', 'WebsiteService', 'DatabaseService', 'BackupService', 'AutoBackupService', 'LogService', 'NetworkService', 'TerminalService', 'DiagnosticsService', 'PluginService', 'CronJobService', 'OperationalAlertsService', 'MonitoringService', 'UpdateService', 'ModuleService', 'ServiceManagerService', 'GuardianService', 'CloudflareDomainService', 'LoginApprovalService', 'TelegramCommandService', 'AccessReportService', 'SqlQueryService'] as $class) {
+foreach (['AuthService', 'UnifiedSystemCoreService', 'SystemService', 'FileManagerService', 'WebsiteHealthService', 'WebsiteMetadataService', 'WebsiteService', 'DatabaseService', 'BackupService', 'AutoBackupService', 'LogService', 'NetworkService', 'TerminalService', 'DiagnosticsService', 'PluginService', 'CronJobService', 'OperationalAlertsService', 'MonitoringService', 'UpdateService', 'ModuleService', 'ServiceManagerService', 'GuardianService', 'CloudflareDomainService', 'LoginApprovalService', 'TelegramCommandService', 'AccessReportService', 'SqlQueryService', 'PhpManagerService'] as $class) {
     require $basePath . '/app/Services/' . $class . '.php';
 }
 
-foreach (['AuthController', 'DashboardController', 'FileManagerController', 'WebsiteController', 'DatabaseController', 'BackupController', 'LogController', 'SettingsController', 'NetworkController', 'TerminalController', 'DiagnosticsController', 'PluginController', 'CronController', 'TelegramWebhookController', 'MonitoringController', 'NotificationController', 'UpdateController', 'ModuleController', 'ServiceManagerController', 'GuardianController', 'CloudflareDomainController', 'SqlController'] as $class) {
+foreach (['AuthController', 'DashboardController', 'FileManagerController', 'WebsiteController', 'DatabaseController', 'BackupController', 'LogController', 'SettingsController', 'NetworkController', 'TerminalController', 'DiagnosticsController', 'PluginController', 'CronController', 'TelegramWebhookController', 'MonitoringController', 'NotificationController', 'UpdateController', 'ModuleController', 'ServiceManagerController', 'GuardianController', 'CloudflareDomainController', 'SqlController', 'PhpManagerController'] as $class) {
     require $basePath . '/app/Controllers/' . $class . '.php';
 }
 

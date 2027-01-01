@@ -66,6 +66,7 @@ final class WebsiteService
                     'config' => $file,
                     'metadata' => $metadata,
                     'type' => (string)($metadata['type'] ?? 'php'),
+                    'php_version' => (string)($metadata['php_version'] ?? 'system'),
                     'health_status' => (string)($health['status'] ?? 'unknown'),
                     'health_http_status' => (int)($health['http_status'] ?? 0),
                     'health_latency_ms' => (int)($health['latency_ms'] ?? 0),
@@ -246,7 +247,8 @@ final class WebsiteService
             if ($this->usesPhpHttpEngine() && str_contains($old, 'fastcgi_pass 127.0.0.1:9000;')
                 && preg_match('/listen\s+(?:0\.0\.0\.0:)?(\d+)\s*;/', $old, $port)
                 && preg_match('/root\s+([^;]+);/', $old, $root)) {
-                $new = $this->buildConfig($name, (int)$port[1], trim($root[1]));
+                $meta = $this->metadataFor($name, (int)$port[1], trim($root[1]));
+                $new = $this->buildConfig($name, (int)$port[1], trim($root[1]), (string)($meta['php_version'] ?? 'system'));
                 if (file_put_contents($enabled, $new, LOCK_EX) === false) {
                     throw new RuntimeException('Không thể cập nhật tương thích PHP cho website.');
                 }
@@ -349,6 +351,47 @@ final class WebsiteService
         $this->writeDomains($records);
         $this->rebuildLocalGateway($records);
         $this->patchWordPressDynamicUrls((string)$site['root']);
+    }
+
+    /** V17.1.33: chọn phiên bản PHP riêng cho website, không ảnh hưởng website khác. */
+    public function updatePhpVersion(string $name, string $phpVersion): void
+    {
+        if (!preg_match('/^[a-zA-Z0-9_-]{2,40}$/', $name)) throw new RuntimeException('Tên website không hợp lệ.');
+        if (!class_exists('PhpManagerService')) throw new RuntimeException('Quản lý PHP chưa sẵn sàng.');
+        $manager = new PhpManagerService();
+        if (!$manager->versionExists($phpVersion)) {
+            throw new RuntimeException('Phiên bản PHP này chưa được cài đặt riêng trên máy.');
+        }
+        $site = null;
+        foreach ($this->all() as $candidate) if ($candidate['name'] === $name) { $site = $candidate; break; }
+        if (!$site) throw new RuntimeException('Website không tồn tại.');
+        $enabled = $this->sitesDir . '/' . $name . '.conf';
+        $disabled = $enabled . '.disabled';
+        $path = is_file($enabled) ? $enabled : (is_file($disabled) ? $disabled : '');
+        if ($path === '') throw new RuntimeException('Website không tồn tại.');
+        if ($phpVersion !== 'system') {
+            $pool = dirname(__DIR__, 2) . '/scripts/tms-php-pool.sh';
+            if (is_file($pool)) {
+                $run = CommandRunner::proc(['bash', $pool, 'start', $phpVersion], 60);
+                if ($run['code'] !== 0) throw new RuntimeException('Không khởi động được PHP đặt riêng: ' . trim($run['out']));
+            }
+        }
+        $old = (string)file_get_contents($path);
+        $new = $this->buildConfig($name, (int)$site['port'], (string)$site['root'], $phpVersion);
+        if (!$this->balancedBraces($new)) throw new RuntimeException('Cấu hình Nginx tạo ra không hợp lệ.');
+        file_put_contents($path, $new, LOCK_EX);
+        if ($path === $enabled) {
+            try { $this->validateAndReload(); }
+            catch (Throwable $e) {
+                file_put_contents($path, $old, LOCK_EX);
+                $this->tryReloadAfterRollback();
+                throw $e;
+            }
+        }
+        if ($this->metadataService !== null) {
+            $this->metadataFor($name, (int)$site['port'], (string)$site['root']);
+            $this->metadataService->update($name, ['php_version' => $phpVersion]);
+        }
     }
 
     public function hostsFile(): string
@@ -549,9 +592,15 @@ final class WebsiteService
         return trim((string)@file_get_contents($this->home . '/.tms-os/php-engine-policy')) === 'php-http';
     }
 
-    private function requestHandler(string $root): string
+    private function requestHandler(string $root, string $phpVersion = 'system'): string
     {
-        if ($this->usesPhpHttpEngine()) {
+        // V17.1.33: website chọn PHP đặt riêng đi qua cổng fastcgi của pool đó;
+        // PHP hệ thống giữ nguyên 9000 (kể cả chế độ php-http của panel).
+        $phpPort = 9000;
+        if ($phpVersion !== 'system' && class_exists('PhpManagerService')) {
+            $phpPort = (new PhpManagerService())->portForVersion($phpVersion);
+        }
+        if ($phpVersion === 'system' && $this->usesPhpHttpEngine()) {
             return "location / {\n"
                 . "        proxy_pass http://127.0.0.1:9000;\n"
                 . "        proxy_http_version 1.1;\n"
@@ -573,11 +622,11 @@ final class WebsiteService
             . "        fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;\n"
             . "        fastcgi_read_timeout 300s;\n"
             . "        fastcgi_send_timeout 300s;\n"
-            . "        fastcgi_pass 127.0.0.1:9000;\n"
+            . "        fastcgi_pass 127.0.0.1:" . $phpPort . ";\n"
             . "    }";
     }
 
-    private function buildConfig(string $name, int $port, string $root): string
+    private function buildConfig(string $name, int $port, string $root, string $phpVersion = 'system'): string
     {
         $template = <<<'NGINX'
 server {
@@ -613,7 +662,7 @@ NGINX;
             '{{ROOT}}' => $root,
             '{{HOME}}' => $this->home,
             '{{NAME}}' => $name,
-            '{{HANDLER}}' => $this->requestHandler($root),
+            '{{HANDLER}}' => $this->requestHandler($root, $phpVersion),
         ]) . "\n";
     }
 

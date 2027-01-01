@@ -14,6 +14,8 @@ pkill -9 -x nginx 2>/dev/null || true
 # tiến trình TMS qua pkill theo cmdline ở trên.
 
 bash "$HOME/tms-os/scripts/tms-php-engine.sh" start
+# V17.1.33: pool PHP đặt riêng cho website legacy (nếu có), cổng 9010+.
+bash "$HOME/tms-os/scripts/tms-php-pool.sh" start-all >/dev/null 2>&1 || true
 # Khởi động Nginx và đảm bảo nó chạy được
 if ! nginx 2>/dev/null; then
   pkill -9 -x nginx 2>/dev/null || true

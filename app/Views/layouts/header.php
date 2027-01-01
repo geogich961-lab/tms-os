@@ -9,7 +9,7 @@ if(!function_exists('nav_group_active')){function nav_group_active(array $prefix
 $tmsNavGroups=[
  '/websites'=>[['/websites','Website'],['/cf-hosting','Tên miền Cloudflare']],
  '/databases'=>[['/databases','Cơ sở dữ liệu'],['/sql','Trình soạn SQL']],
- '/services'=>[['/services','Dịch vụ hệ thống'],['/guardian','Guardian tự hồi phục'],['/packages','Gói runtime'],['/modules','Module']],
+ '/services'=>[['/services','Dịch vụ hệ thống'],['/guardian','Guardian tự hồi phục'],['/packages','Gói runtime'],['/php','Quản lý PHP'],['/modules','Module']],
  '/monitoring'=>[['/monitoring','Tài nguyên'],['/logs','Nhật ký'],['/diagnostics','Kiểm tra hệ thống'],['/notifications','Thông báo']],
 ];
 $tmsSubNav=null;
@@ -22,7 +22,7 @@ foreach($tmsNavGroups as $tmsNavItems){foreach($tmsNavItems as $tmsNavItem){if($
 <a class="nav-item <?=nav_group_active(['/websites','/cf-hosting'],$current)?>" href="/websites"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.6" ry="9"/><path d="M3.2 8.5h17.6M3.2 15.5h17.6"/></svg></span>Website</a>
 <a class="nav-item <?=nav_group_active(['/databases','/sql'],$current)?>" href="/databases"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>Cơ sở dữ liệu</a>
 <a class="nav-item <?=nav_group_active(['/files'],$current)?>" href="/files"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h4l1.6 2H19a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z"/></svg></span>Tệp tin</a>
-<a class="nav-item <?=nav_group_active(['/services','/guardian','/packages','/modules','/plugins'],$current)?>" href="/services"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></span>Dịch vụ</a>
+<a class="nav-item <?=nav_group_active(['/services','/guardian','/packages','/php','/modules','/plugins'],$current)?>" href="/services"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></span>Dịch vụ</a>
 <a class="nav-item <?=nav_group_active(['/cron'],$current)?>" href="/cron"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>Tác vụ định kỳ</a>
 <a class="nav-item <?=nav_group_active(['/monitoring','/logs','/diagnostics','/notifications'],$current)?>" href="/monitoring"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>Giám sát</a>
 <a class="nav-item <?=nav_group_active(['/network'],$current)?>" href="/network"><span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16.43a6 6 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/><path d="M1.5 8.7a16 16 0 0 1 21 0"/></svg></span>Mạng</a>
