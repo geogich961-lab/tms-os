@@ -1,8 +1,8 @@
 {
-  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.32","build":"20261231-v17.1.32","channel":"stable","version_visible_to_user":true,
-  "released_at":"2026-12-31","name":"TMS OS V17.1.32","version":"17.1.32",
-  "notes":"V17.1.32: Giao diện Atmosphere toàn panel theo bản xem thử Cường duyệt: vật liệu chalk nhạt không viền, thẻ nổi raised, ô chỉ số và ô nhập khắc lõm well, nút keycap nổi 5px bấm lún thật, sidebar keypad 12 mục, Tổng quan có dial kim quét tải hệ thống cùng thẻ CPU/RAM/Dung lượng/Pin/Tải/Uptime dạng well từ số liệu thật, trang chủ công khai và đăng nhập cùng chất liệu, đỏ chuyển sắc giữ làm nhấn chủ đạo. Sửa lỗi thừa chữ V trước phiên bản trên trang chủ. CSS thuần không thư viện/CDN, điện thoại một cột nút tối thiểu 44px.",
-  "features":["Giao diện Atmosphere toàn panel: thẻ nổi, ô khắc lõm, nút keycap bấm lún.","Tổng quan có dial tải hệ thống và thẻ CPU thật.","Trang chủ hết thừa chữ V, cùng chất liệu Atmosphere."],
-  "checksum_sha256":"ec913e5b68d66546b0a283317c7e0ee9c22524545de913abb6e535eab7b66233","build_date":"2026-12-31","version_display":"TMS OS V17.1.32",
-  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2026-12-31"
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.33","build":"20270101-v17.1.33","channel":"stable","version_visible_to_user":true,
+  "released_at":"2027-01-01","name":"TMS OS V17.1.33","version":"17.1.33",
+  "notes":"V17.1.33: Quản lý PHP trong Dịch vụ: phiên bản đang chạy, kiểm tra kho gói, cập nhật bản vá có sao lưu cấu hình và kiểm tra sức khỏe, công tắc tự động cập nhật bản vá 04:15 hằng ngày, nhảy nhánh PHP luôn cần xác nhận tay. PHP cũ cho website legacy: cài PHP 7.4 đặt riêng từ kho cộng đồng TUR bằng trích xuất gói vào thư mục riêng, chọn phiên bản PHP riêng cho từng website qua cổng FastCGI riêng; PHP 8.0-8.4 không có gói cài song song trên Termux/TUR nên ghi rõ chưa có nguồn. Panel luôn chạy PHP hệ thống.",
+  "features":["Quản lý PHP: kiểm tra và cập nhật bản vá an toàn, tự động cập nhật tùy chọn.","Cài PHP 7.4 đặt riêng cho website cũ, chọn PHP riêng từng website.","Nhảy nhánh PHP cần xác nhận tay, không tự động."],
+  "checksum_sha256":"a19d9d2ea2b5f0355761a4d0922d60f394811aac912fcfbb887a500baa1ad1a5","build_date":"2027-01-01","version_display":"TMS OS V17.1.33",
+  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2027-01-01"
 }

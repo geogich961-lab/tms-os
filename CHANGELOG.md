@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.33] — 2027-01-01
+
+V17.1.33: Quản lý PHP trong Dịch vụ: phiên bản đang chạy, kiểm tra kho gói, cập nhật bản vá có sao lưu cấu hình và kiểm tra sức khỏe, công tắc tự động cập nhật bản vá 04:15 hằng ngày, nhảy nhánh PHP luôn cần xác nhận tay. PHP cũ cho website legacy: cài PHP 7.4 đặt riêng từ kho cộng đồng TUR bằng trích xuất gói vào thư mục riêng, chọn phiên bản PHP riêng cho từng website qua cổng FastCGI riêng; PHP 8.0-8.4 không có gói cài song song trên Termux/TUR nên ghi rõ chưa có nguồn. Panel luôn chạy PHP hệ thống.
+- Quản lý PHP: kiểm tra và cập nhật bản vá an toàn, tự động cập nhật tùy chọn.
+- Cài PHP 7.4 đặt riêng cho website cũ, chọn PHP riêng từng website.
+- Nhảy nhánh PHP cần xác nhận tay, không tự động.
+
 ## [17.1.32] — 2026-12-31
 
 V17.1.32: Giao diện Atmosphere toàn panel theo bản xem thử Cường duyệt: vật liệu chalk nhạt không viền, thẻ nổi raised, ô chỉ số và ô nhập khắc lõm well, nút keycap nổi 5px bấm lún thật, sidebar keypad 12 mục, Tổng quan có dial kim quét tải hệ thống cùng thẻ CPU/RAM/Dung lượng/Pin/Tải/Uptime dạng well từ số liệu thật, trang chủ công khai và đăng nhập cùng chất liệu, đỏ chuyển sắc giữ làm nhấn chủ đạo. Sửa lỗi thừa chữ V trước phiên bản trên trang chủ. CSS thuần không thư viện/CDN, điện thoại một cột nút tối thiểu 44px.
