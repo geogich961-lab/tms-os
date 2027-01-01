@@ -1,5 +1,5 @@
 <?php
-// V17.1.40 — nút thẻ Quản lý nguồn điện đúng hệ keycap Atmosphere.
+// V17.1.41 — nút thẻ Quản lý nguồn điện đúng hệ keycap Atmosphere.
 $root = dirname(__DIR__);
 $fail = static function (string $m): void { fwrite(STDERR, "FAIL: $m\n"); exit(1); };
 $check = static function (bool $c, string $m) use ($fail): void { if (!$c) $fail($m); };
@@ -26,6 +26,6 @@ foreach ($it as $f) {
 $css = (string) file_get_contents($root . '/public/assets/app.css');
 $check(str_contains($css, '--btn-gap-row:16px'), 'Thiếu token khoảng cách cụm nút.');
 $check((bool) preg_match('/\.btn\{[^}]*min-height:44px/', $css), 'Nút chưa tối thiểu 44px.');
-$check(str_contains((string) file_get_contents($root . '/config/app.php'), 'Platform V17.1.40'), 'Chưa bump V17.1.40.');
-$check(str_contains((string) file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.40'), 'Service worker chưa bump V17.1.40.');
+$check(str_contains((string) file_get_contents($root . '/config/app.php'), 'Platform V17.1.41'), 'Chưa bump V17.1.41.');
+$check(str_contains((string) file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.41'), 'Service worker chưa bump V17.1.41.');
 echo "PASS v17_1_40_smart_charging_buttons_test\n";

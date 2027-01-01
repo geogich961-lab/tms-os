@@ -14,20 +14,11 @@ function removeP17134(string $path): void
 }
 
 $root = realpath(dirname(__DIR__));
-$baseZip = $root . '/.build/v17.1.39/release/TMS_OS_LATEST.zip';
+require $root . '/tests/payload_base.php';
+// Dựng nền không lệ thuộc tag phát hành (dự phòng lịch sử git) — xem payload_base.php.
+$baseZip = tms_payload_base_zip($root, '17.1.39', static fn(string $m) => failP17134($m));
 $zipFile = $root . '/.build/v17.1.40/release/TMS_OS_LATEST.zip';
 $metaFile = $root . '/.build/v17.1.40/release/RELEASE.json';
-if (!is_file($baseZip)) {
-    $baseBuild = dirname(dirname($baseZip));
-    $basePayload = $baseBuild . '/payload';
-    @mkdir($basePayload, 0700, true);
-    @mkdir(dirname($baseZip), 0700, true);
-    exec('git -C ' . escapeshellarg($root) . ' archive v17.1.40 -- app config public routes scripts | tar -x -C ' . escapeshellarg($basePayload), $output, $code);
-    okP17134($code === 0, 'Không dựng được source V17.1.39 từ tag phát hành.');
-    @unlink($basePayload . '/scripts/verify-uci-payload.sh');
-    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tests/make_payload_zip.php') . ' ' . escapeshellarg($basePayload) . ' ' . escapeshellarg($baseZip), $output, $code);
-    okP17134($code === 0 && is_file($baseZip), 'Không dựng được payload V17.1.39 để mô phỏng nâng cấp.');
-}
 okP17134(is_file($zipFile) && is_file($metaFile), 'Thiếu artifact V17.1.40.');
 $meta = json_decode((string)file_get_contents($metaFile), true);
 okP17134(($meta['version'] ?? '') === '17.1.40', 'Sai version metadata.');
