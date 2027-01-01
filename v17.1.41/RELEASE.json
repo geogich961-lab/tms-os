@@ -1,0 +1,8 @@
+{
+  "product":"TMS OS","display_name":"TMS OS","internal_version":"17.1.41","build":"20270101-v17.1.41","channel":"stable","version_visible_to_user":true,
+  "released_at":"2027-01-01","name":"TMS OS V17.1.41","version":"17.1.41",
+  "notes":"V17.1.41: phá vòng kẹt phát hành V17.1.39/V17.1.40 — payload test dựng source nền từ tag phát hành của bản ngay trước, bản trước chưa phát hành được thì không có tag, tar lỗi, workflow FAILED; máy local có .build cũ nên PASS giả. Nay helper tests/payload_base.php dự phòng lấy source nền từ commit bump/merge trong lịch sử git hoặc tag gần nhất, vẫn mô phỏng nâng cấp thật bảo toàn storage/Cloudflare. Kèm sửa các test ghim version cũ đang FAIL tại main (V17.1.23/24/32/36) sang kiểm tra động khớp config/service-worker. Gồm toàn bộ V17.1.39 vá lỗi 500 thiếu class và V17.1.40 nút Quản lý nguồn điện đúng giao diện.",
+  "features":["Payload test dựng nền dự phòng lịch sử git, hết kẹt phát hành khi bản trước chưa có tag.","Test ghim version kiểm tra động, không FAIL oan mỗi lần bump."],
+  "checksum_sha256":"702fefad4f49f541df4012c7b180fa27bc6c1297aa6ae2bcbf139a3bc0b064fc","build_date":"2027-01-01","version_display":"TMS OS V17.1.41",
+  "download_url":"https://github.com/geogich961-lab/tms-os/releases/latest/download/TMS_OS_LATEST.zip","release_date":"2027-01-01"
+}
