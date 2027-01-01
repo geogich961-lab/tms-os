@@ -1,4 +1,11 @@
 # Changelog
+## [17.1.38] — 2027-01-01
+
+V17.1.38: Quản lý nguồn điện cho Sony Xperia SO-04J chạy 24/7 qua ổ cắm Xiaomi Mi Smart Plug (Mi Home) bằng giao thức miIO nội bộ UDP 54321, PHP thuần không thư viện ngoài, hỗ trợ cả lệnh set_power và MIoT set_properties. Trang Giám sát thêm thẻ Quản lý nguồn điện: pin hiện tại, trạng thái ổ cắm, ngưỡng bật mặc định 40% / tắt 80% chỉnh được, nút bật/tắt thử, nhật ký lần bật/tắt gần nhất, hướng dẫn lấy IP/token từ Mi Home. Vòng canh cron 5 phút chỉ đổi trạng thái khi cần, sau mỗi lệnh đọc lại trạng thái thật của ổ cắm xác nhận và thử lại tối đa 3 lần (bài học lịch Mi Home không chạy làm sập máy 12/11/2026), báo Telegram khi bật/tắt và khi pin thấp mà không có điện vào (lặp tối đa mỗi 30 phút), lỗi ổ cắm ghi log thử lại vòng sau. Token lưu quyền 600, không hiện lại trong panel, không ghi vào log; mặc định tắt tới khi nhập IP/token và bật.
+- Tự bật sạc khi pin ≤40%, tắt khi ≥80%, ngưỡng chỉnh được.
+- Điều khiển Mi Smart Plug qua miIO nội bộ, không qua đám mây.
+- Kiểm chứng trạng thái thật sau mỗi lệnh; token lưu kín quyền 600, cảnh báo Telegram pin thấp không điện.
+
 ## [17.1.37] — 2027-01-01
 
 V17.1.37: SSH từ xa qua Cloudflare Tunnel cho Xperia Android 7 không cài được Tailscale. Trang Mạng thêm thẻ SSH từ xa: trạng thái sshd cổng 8022/tunnel/tên người dùng Termux, tên miền SSH gợi ý ssh.<domain panel>, hướng dẫn tạo Public Hostname kiểu SSH localhost:8022 và ứng dụng Cloudflare Access chỉ cho email chủ máy; công tắc chỉ bật khi tích xác nhận đã tạo Access. Bật thì sshd tự khởi động cùng TMS-OS, tắt thì gỡ tự khởi động và tùy chọn dừng sshd đã xác minh cmdline. Lệnh SSH sẵn copy cho Windows/macOS/Linux dùng cloudflared access ssh làm ProxyCommand. Không lưu mật khẩu SSH.
