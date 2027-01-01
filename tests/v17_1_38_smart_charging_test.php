@@ -157,7 +157,7 @@ $check(!str_contains($view, $token), 'Token mẫu lọt vào view.');
 $web = (string)file_get_contents($root . '/routes/web.php');
 $check(str_contains($web, '/monitoring/smart-charging/save') && str_contains($web, '/monitoring/smart-charging/test'), 'Thiếu route sạc thông minh.');
 $check(is_file($root . '/scripts/tms-smart-charging.php'), 'Thiếu worker vòng canh.');
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.39'), 'Chưa bump V17.1.38.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.39'), 'Service worker chưa bump V17.1.38.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.40'), 'Chưa bump V17.1.38.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.40'), 'Service worker chưa bump V17.1.38.');
 
 echo "PASS: miIO mã hóa/gói/checksum, ngưỡng 20/80, token kín quyền 600, vòng canh chống bật/tắt thừa, lỗi ổ cắm thử lại vòng sau.\n";

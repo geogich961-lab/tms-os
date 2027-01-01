@@ -52,11 +52,11 @@ $batLabel=($pct!==null)?((int)$pct.'%'):(string)($bat['state_label']??'Không x�
 <label>Cảnh báo Telegram khi pin ≤ (%) mà không có điện vào<input type="number" name="alert_percent" min="5" max="95" value="<?=(int)($sc['alert_percent']??25)?>"></label>
 <label class="check-line"><input type="checkbox" name="enabled" value="1" <?=!empty($sc['enabled'])?'checked':''?>><span>Bật quản lý nguồn điện</span></label>
 <label class="check-line"><input type="checkbox" name="notify_telegram" value="1" <?=!empty($sc['notify_telegram'])?'checked':''?>><span>Báo Telegram mỗi lần bật/tắt sạc</span></label>
-<button type="submit" class="btn-primary">Lưu cấu hình</button>
+<button type="submit" class="btn btn-primary">Lưu cấu hình</button>
 </form>
 <div class="row-actions">
-<form method="post" action="/monitoring/smart-charging/test"><input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>"><input type="hidden" name="power" value="on"><button type="submit">Bật ổ cắm thử</button></form>
-<form method="post" action="/monitoring/smart-charging/test"><input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>"><input type="hidden" name="power" value="off"><button type="submit">Tắt ổ cắm thử</button></form>
+<form method="post" action="/monitoring/smart-charging/test"><input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>"><input type="hidden" name="power" value="on"><button type="submit" class="btn">Bật ổ cắm thử</button></form>
+<form method="post" action="/monitoring/smart-charging/test"><input type="hidden" name="csrf" value="<?=tms_h((string)($csrf??''))?>"><input type="hidden" name="power" value="off"><button type="submit" class="btn">Tắt ổ cắm thử</button></form>
 </div>
 <details><summary>Cách lấy IP và token ổ cắm từ Mi Home</summary>
 <ol>

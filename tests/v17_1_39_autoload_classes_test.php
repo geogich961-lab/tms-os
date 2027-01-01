@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * V17.1.39: hồi quy sự cố panel 500 ngày 01/01/2027.
+ * V17.1.40: hồi quy sự cố panel 500 ngày 01/01/2027.
  * public/index.php nạp service/controller theo danh sách cứng; V17.1.38 thêm
  * SmartChargingService + MiioClient nhưng quên thêm vào danh sách nên mọi
  * trang fatal "Class SmartChargingService not found". Test này khẳng định
@@ -72,7 +72,7 @@ exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($tmp) . ' ' . escapeshell
 @unlink($tmp);
 $check($code === 0 && in_array('AUTOLOAD_OK', $out, true), 'Nạp danh sách class của public/index.php bị fatal: ' . implode("\n", $out));
 
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.39'), 'Chưa bump V17.1.39.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.39'), 'Service worker chưa bump V17.1.39.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.40'), 'Chưa bump V17.1.40.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.40'), 'Service worker chưa bump V17.1.40.');
 
 echo "PASS v17_1_39_autoload_classes_test\n";

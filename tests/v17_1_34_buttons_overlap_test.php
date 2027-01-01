@@ -36,7 +36,7 @@ $check(str_contains($phpView, 'class="row-actions"') && str_contains($phpView, '
 $check(str_contains($css, '.row,.service-row{padding-bottom:14px}'), 'Hàng danh sách chưa chừa đệm dưới cho bóng nút.');
 
 // Bump version khớp nhau.
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.39'), 'Chưa bump V17.1.36.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.39'), 'Service worker chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.40'), 'Chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.40'), 'Service worker chưa bump V17.1.36.');
 
 echo "PASS: V17.1.35 khoảng cách cụm nút toàn panel chứa đủ bóng keycap, hết chồng đè hàng nút.\n";
