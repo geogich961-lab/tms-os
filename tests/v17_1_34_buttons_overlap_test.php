@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * V17.1.34: sửa nút chồng đè (Cường báo 01/01/2027 trang Quản lý PHP).
+ * V17.1.35: sửa nút chồng đè (Cường báo 01/01/2027 trang Quản lý PHP).
  * Bóng keycap Atmosphere (viền cứng 5px + bóng rơi 10–12px) tràn xuống
  * dưới mặt nút; cụm nút cũ cách nhau 7–8px, form hàng dưới không margin
  * nên hàng trên đè hàng dưới. Khóa khoảng cách toàn panel trong CSS.
@@ -21,7 +21,7 @@ foreach (['.row-actions', '.website-row-actions', '.database-row-actions', '.ser
           '.update-btn-group', '.backup-actions', '.table-actions', '.group-subnav',
           '.head-actions', '.preview-actions', '.action-grid', '.site-quick-actions'] as $cluster) {
     $pos = strpos($css, 'V17.1.34');
-    $check($pos !== false && str_contains(substr($css, $pos), $cluster), "Cụm nút {$cluster} chưa vào quy tắc khoảng cách V17.1.34.");
+    $check($pos !== false && str_contains(substr($css, $pos), $cluster), "Cụm nút {$cluster} chưa vào quy tắc khoảng cách V17.1.35.");
 }
 $check(str_contains($css, 'gap:var(--btn-gap-row) var(--btn-gap-col)'), 'Cụm nút chưa dùng gap dọc/ngang chứa bóng.');
 
@@ -36,7 +36,7 @@ $check(str_contains($phpView, 'class="row-actions"') && str_contains($phpView, '
 $check(str_contains($css, '.row,.service-row{padding-bottom:14px}'), 'Hàng danh sách chưa chừa đệm dưới cho bóng nút.');
 
 // Bump version khớp nhau.
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.34'), 'Chưa bump V17.1.34.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.34'), 'Service worker chưa bump V17.1.34.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.35'), 'Chưa bump V17.1.35.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.35'), 'Service worker chưa bump V17.1.35.');
 
-echo "PASS: V17.1.34 khoảng cách cụm nút toàn panel chứa đủ bóng keycap, hết chồng đè hàng nút.\n";
+echo "PASS: V17.1.35 khoảng cách cụm nút toàn panel chứa đủ bóng keycap, hết chồng đè hàng nút.\n";

@@ -37,10 +37,8 @@ final class PhpManagerService
     private string $versionsDir;
     /** @var callable(array<int,string>,int):array{out:string,code:int} */
     private $runner;
-    /** @var callable():bool */
-    private $healthChecker;
 
-    public function __construct(?callable $runner = null, ?callable $healthChecker = null)
+    public function __construct(?callable $runner = null)
     {
         $this->home = getenv('HOME') ?: '/data/data/com.termux/files/home';
         $this->prefix = getenv('PREFIX') ?: '/data/data/com.termux/files/usr';
@@ -51,7 +49,6 @@ final class PhpManagerService
         $this->logFile = $this->home . '/logs/services/php-manager.log';
         $this->versionsDir = $this->stateDir . '/php-versions';
         $this->runner = $runner ?? static fn(array $cmd, int $timeout): array => CommandRunner::proc($cmd, $timeout);
-        $this->healthChecker = $healthChecker ?? fn(): bool => $this->defaultHealthCheck();
         @mkdir(dirname($this->configFile), 0700, true);
         @mkdir(dirname($this->logFile), 0700, true);
     }
@@ -83,6 +80,7 @@ final class PhpManagerService
             'auto_update' => $this->config()['auto_update'],
             'last_check_at' => (string)($state['last_check_at'] ?? ''),
             'last_result' => (string)($state['last_result'] ?? ''),
+            'update_state' => $this->updateWorkerState(),
             'versions' => $this->versions(),
             'legacy' => $this->legacyCatalog(),
         ];
@@ -96,7 +94,7 @@ final class PhpManagerService
             $cron->save([
                 'id' => self::CRON_JOB_ID,
                 'name' => 'TMS PHP Auto Update',
-                'command' => 'php ' . dirname(__DIR__, 2) . '/scripts/tms-php-auto-update.php',
+                'command' => 'bash ' . dirname(__DIR__, 2) . '/scripts/tms-php-update-worker.sh auto',
                 'schedule' => '15 4 * * *',
                 'enabled' => true,
                 'notify_telegram' => false,
@@ -187,77 +185,43 @@ final class PhpManagerService
     // ===== Cập nhật =====
 
     /**
-     * Cập nhật PHP hệ thống. $allowBranchJump chỉ true khi Cường bấm xác nhận
-     * nhảy nhánh trong panel; vòng tự động luôn gọi với false.
+     * Cập nhật PHP hệ thống qua worker bash độc lập (V17.1.35, sự cố
+     * 01/01/2027): panel chỉ phóng worker bằng nohup rồi trả lời ngay.
+     * Tuyệt đối không chạy apt/restart engine trong request panel nữa —
+     * restart giết chính tiến trình đang phục vụ request, health check và
+     * rollback trong PHP không bao giờ chạy được, panel chết hẳn.
+     * $allowBranchJump chỉ true khi Cường bấm xác nhận nhảy nhánh.
      */
     public function runUpdate(bool $allowBranchJump = false): array
     {
-        $lock = @fopen($this->lockFile, 'c');
-        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
-            if (is_resource($lock)) fclose($lock);
-            return ['ok' => false, 'skipped' => true, 'message' => 'Đang có một vòng cập nhật PHP khác chạy, bỏ qua lần này.'];
+        $worker = dirname(__DIR__, 2) . '/scripts/tms-php-update-worker.sh';
+        if (!is_file($worker)) {
+            return ['ok' => false, 'message' => 'Thiếu worker cập nhật PHP trên máy, chưa thay đổi gì.'];
         }
-        try {
-            return $this->runUpdateLocked($allowBranchJump);
-        } finally {
-            flock($lock, LOCK_UN);
-            fclose($lock);
+        $state = $this->updateWorkerState();
+        if (($state['status'] ?? '') === 'running' || ($state['status'] ?? '') === 'rolling_back') {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Đang có vòng cập nhật PHP chạy nền, chờ vòng đó xong rồi thử lại.'];
         }
+        $args = ['bash', '-c', 'nohup bash ' . escapeshellarg($worker) . ' run'
+            . ($allowBranchJump ? ' --allow-branch' : '')
+            . ' >> ' . escapeshellarg($this->logFile) . ' 2>&1 < /dev/null & echo $!'];
+        $result = $this->run($args, 15);
+        if ($result['code'] !== 0) {
+            return ['ok' => false, 'message' => 'Không phóng được worker cập nhật PHP. Chi tiết trong nhật ký PHP Manager.'];
+        }
+        $this->log('Đã phóng worker bash cập nhật PHP tách rời khỏi panel (allow_branch=' . ($allowBranchJump ? '1' : '0') . ').');
+        return ['ok' => true, 'started' => true, 'message' => 'Đã bắt đầu cập nhật PHP ở nền bằng worker độc lập. Panel có thể chớp vài giây khi PHP engine khởi động lại; trạng thái hiện ngay tại trang này, bản mới không khỏe worker sẽ tự quay lại bản cũ.'];
     }
 
-    private function runUpdateLocked(bool $allowBranchJump): array
+    /** Trạng thái vòng cập nhật do worker bash ghi ra file (đọc được cả khi PHP vừa restart). */
+    public function updateWorkerState(): array
     {
-        $check = $this->checkForUpdate(true);
-        $kind = $check['update_kind'];
-        if ($kind === 'none' || $kind === 'downgrade') {
-            return ['ok' => true, 'message' => $check['message']];
-        }
-        if ($kind === 'unknown') {
-            return ['ok' => false, 'message' => $check['message']];
-        }
-        if ($kind === 'branch' && !$allowBranchJump) {
-            $this->log('Bỏ qua nhảy nhánh PHP ' . $check['candidate_version'] . ' vì chưa được xác nhận tay.');
-            return ['ok' => false, 'needs_confirmation' => true, 'message' => $check['message']];
-        }
-
-        $packages = $this->installedPhpPackages();
-        if ($packages === []) $packages = ['php'];
-        $backupDir = $this->backupConfig($packages);
-        $oldVersions = $this->installedPackageVersions($packages);
-        $this->log('Bắt đầu cập nhật PHP ' . $check['current_version'] . ' -> ' . $check['candidate_version']
-            . ' (' . $kind . '), gói: ' . implode(', ', $packages) . ', sao lưu cấu hình tại ' . $backupDir);
-
-        $install = $this->run(array_merge(['apt-get', 'install', '-y', '--only-upgrade'], $packages), 900);
-        if ($install['code'] !== 0) {
-            $message = 'Cập nhật PHP thất bại ở bước cài gói. Panel vẫn chạy bản cũ. Chi tiết trong nhật ký PHP Manager.';
-            $this->log($message . ' apt exit=' . $install['code'] . ' ' . $this->tail($install['out']));
-            $this->recordResult($message);
-            return ['ok' => false, 'message' => $message];
-        }
-
-        $this->restartPhpEngine();
-        if (($this->healthChecker)()) {
-            $message = 'Đã cập nhật PHP lên ' . $check['candidate_version'] . ' và kiểm tra sức khỏe panel/website đạt.';
-            $this->log($message);
-            $this->recordResult($message);
-            return ['ok' => true, 'message' => $message];
-        }
-
-        // Sức khỏe không đạt: thử quay lại đúng phiên bản gói cũ nếu kho còn giữ.
-        $this->log('Kiểm tra sức khỏe sau cập nhật PHP không đạt, thử quay lại bản cũ.');
-        $rollback = $this->rollbackPackages($oldVersions);
-        $this->restoreConfig($backupDir);
-        $this->restartPhpEngine();
-        $healthy = ($this->healthChecker)();
-        $message = $rollback['ok']
-            ? 'Bản PHP mới không khỏe nên đã quay lại phiên bản cũ' . ($healthy ? ' và panel đã ổn định.' : ', nhưng kiểm tra sức khỏe vẫn chưa đạt — cần kiểm tra tay trong Terminal.')
-            : 'Bản PHP mới không khỏe và kho gói không còn bản cũ để quay lại (' . $rollback['message'] . '). Đã khôi phục cấu hình cũ; cần kiểm tra tay trong Terminal.';
-        $this->log($message);
-        $this->recordResult($message);
-        return ['ok' => false, 'rolled_back' => $rollback['ok'], 'message' => $message];
+        $file = $this->stateDir . '/config/php-update-state.json';
+        $data = @json_decode((string)@file_get_contents($file), true);
+        return is_array($data) ? $data : [];
     }
 
-    /** Vòng tự động: chỉ chạy khi đã bật và chỉ bản vá. */
+    /** Vòng tự động: worker bash tự kiểm tra công tắc, chỉ bản vá. */
     public function runAutoUpdate(): array
     {
         if (!$this->config()['auto_update']) {
@@ -276,90 +240,6 @@ final class PhpManagerService
         }
         sort($packages);
         return array_values(array_unique($packages));
-    }
-
-    /** @param array<int,string> $packages @return array<string,string> */
-    private function installedPackageVersions(array $packages): array
-    {
-        $versions = [];
-        foreach ($packages as $package) {
-            $policy = self::parseAptPolicy($this->run(['apt-cache', 'policy', $package], 60)['out']);
-            if ($policy['installed'] !== '') $versions[$package] = $policy['installed'];
-        }
-        return $versions;
-    }
-
-    /** @param array<string,string> $oldVersions */
-    private function rollbackPackages(array $oldVersions): array
-    {
-        if ($oldVersions === []) return ['ok' => false, 'message' => 'không ghi được phiên bản cũ'];
-        $args = ['apt-get', 'install', '-y', '--allow-downgrades'];
-        foreach ($oldVersions as $package => $version) $args[] = $package . '=' . $version;
-        $result = $this->run($args, 900);
-        if ($result['code'] !== 0) {
-            $this->log('Quay lại bản PHP cũ thất bại apt exit=' . $result['code'] . ' ' . $this->tail($result['out']));
-            return ['ok' => false, 'message' => 'apt không cài lại được bản cũ'];
-        }
-        return ['ok' => true, 'message' => 'đã cài lại bản cũ'];
-    }
-
-    private function backupConfig(array $packages): string
-    {
-        $dir = $this->stateDir . '/backups/php-' . date('Ymd-His');
-        @mkdir($dir, 0700, true);
-        $files = [
-            $this->prefix . '/etc/php.ini',
-            $this->prefix . '/etc/php-fpm.conf',
-            $this->stateDir . '/php-runtime.ini',
-            $this->stateDir . '/php-fpm-runtime.conf',
-            $this->stateDir . '/php-engine-policy',
-        ];
-        foreach ($files as $file) {
-            if (is_file($file)) @copy($file, $dir . '/' . basename($file));
-        }
-        $this->writeJson($dir . '/packages.json', [
-            'at' => date('c'),
-            'php_version' => $this->currentVersion(),
-            'packages' => $packages,
-            'versions' => $this->installedPackageVersions($packages),
-        ]);
-        return $dir;
-    }
-
-    private function restoreConfig(string $backupDir): void
-    {
-        $map = [
-            'php.ini' => $this->prefix . '/etc/php.ini',
-            'php-fpm.conf' => $this->prefix . '/etc/php-fpm.conf',
-            'php-runtime.ini' => $this->stateDir . '/php-runtime.ini',
-            'php-fpm-runtime.conf' => $this->stateDir . '/php-fpm-runtime.conf',
-            'php-engine-policy' => $this->stateDir . '/php-engine-policy',
-        ];
-        foreach ($map as $name => $target) {
-            if (is_file($backupDir . '/' . $name)) @copy($backupDir . '/' . $name, $target);
-        }
-    }
-
-    private function restartPhpEngine(): void
-    {
-        $script = dirname(__DIR__, 2) . '/scripts/tms-php-engine.sh';
-        if (is_file($script)) $this->run(['bash', $script, 'restart'], 120);
-        // Pool PHP riêng từng website cũng nạp lại binary mới nếu có.
-        $pool = dirname(__DIR__, 2) . '/scripts/tms-php-pool.sh';
-        if (is_file($pool)) $this->run(['bash', $pool, 'restart-all'], 120);
-    }
-
-    private function defaultHealthCheck(): bool
-    {
-        // Panel phải trả lời trên cổng 8888 và PHP engine cổng 9000 còn nghe.
-        foreach ([8888, self::SYSTEM_PORT] as $port) {
-            $socket = @fsockopen('127.0.0.1', $port, $errno, $error, 2.0);
-            if (!is_resource($socket)) return false;
-            fclose($socket);
-        }
-        $context = stream_context_create(['http' => ['timeout' => 5, 'ignore_errors' => true]]);
-        $body = @file_get_contents('http://127.0.0.1:8888/login', false, $context);
-        return is_string($body) && $body !== '';
     }
 
     // ===== Đa phiên bản đặt riêng =====
