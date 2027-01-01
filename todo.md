@@ -963,3 +963,11 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy: `tests/v17_1_35_php_update_safety_test.php` kho gói giả lập qua PATH — cập nhật bản vá thành công, bản mới hỏng tự quay lại đúng phiên bản cũ, nhảy nhánh tự động chờ xác nhận không cài, service chỉ phóng worker không apt trong request, Guardian hoãn/bật lại engine, hướng dẫn khôi phục; test payload mô phỏng V17.1.34 → V17.1.35 bảo toàn storage/Cloudflare.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.35 (chờ đưa lên GitHub; Xperia phải khôi phục panel trước mới cập nhật được).
 - [] Xác minh thực địa trên Xperia: khôi phục panel theo hướng dẫn Termux, đọc log php-manager xác định apt có dở dang không, cập nhật V17.1.35, bấm cập nhật PHP thấy chạy nền + trạng thái, panel chỉ chớp khi engine restart, Telegram /restart xử lý được, tiến trình ứng dụng khác trên máy nguyên vẹn.
+
+## Bản V17.1.36 — vá gốc rễ phụ thuộc khi cập nhật PHP
+
+- [x] Sự cố thật 01/01/2027 đã rõ gốc rễ phụ thuộc: cập nhật PHP 8.5.1 → 8.5.14-2 chỉ nâng php/php-* (--only-upgrade) mà không nâng thư viện phụ thuộc, PHP mới thiếu libssl.so.4 rồi libicuio.so.79, panel chết; khôi phục bằng apt-get upgrade toàn bộ 98 gói, PHP 8.5.14 chạy, panel 200.
+- [x] Worker `scripts/tms-php-update-worker.sh`: cài php/php-* không kèm --only-upgrade để apt kéo cả cây phụ thuộc; kiểm tra thiếu thư viện bằng php -v + ldd trước khi restart engine; thiếu thì tự bổ sung phụ thuộc (apt-get install php/php-* + install -f, tối đa 2 vòng) rồi kiểm tra lại, ghi rõ thư viện thiếu vào nhật ký/trạng thái; bổ sung vẫn hỏng mới quay lại bản cũ, không restart engine với PHP hỏng. Hướng dẫn khôi phục thủ công bổ sung apt-get upgrade khi thiếu thư viện.
+- [x] Hồi quy: `tests/v17_1_36_php_dependencies_test.php` kho giả lập — PHP mới thiếu libssl.so.4 tự bổ sung phụ thuộc thành công, bổ sung vẫn hỏng quay lại đúng bản cũ, không còn --only-upgrade; test payload mô phỏng V17.1.35 → V17.1.36 bảo toàn storage/Cloudflare.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.36 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
+- [] Xác minh thực địa trên Xperia: cập nhật V17.1.36, trang Quản lý PHP hiện PHP 8.5.14, bật tự động cập nhật bản vá, lần cập nhật PHP kế tiếp kéo cả phụ thuộc và panel chỉ chớp khi engine restart.
