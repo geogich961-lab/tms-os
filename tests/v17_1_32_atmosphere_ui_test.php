@@ -65,8 +65,8 @@ $check(str_contains($landing, 'Truy cập Panel') && str_contains($landing, 'lê
 $check(str_contains($landing, '--chalk-600') && str_contains($landing, 'border-radius:22.5%'), 'Trang chủ chưa chất liệu Atmosphere/logo bo góc.');
 
 // Bump version khớp nhau
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.36'), 'config/app.php chưa bump V17.1.32.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.36'), 'service-worker chưa bump V17.1.32.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.37'), 'config/app.php chưa bump V17.1.32.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.37'), 'service-worker chưa bump V17.1.32.');
 
 // Render thật Tổng quan + trang chủ, bắt warning
 $home = sys_get_temp_dir() . '/tms-atm-test-' . getmypid();
@@ -95,7 +95,7 @@ $flash = null; $csrf = 'x'; $pwaStatus = 'new';
 ob_start();
 include $root . '/app/Views/dashboard/index.php';
 $html = (string)ob_get_clean();
-$build = 'Platform V17.1.36';
+$build = 'Platform V17.1.37';
 ob_start();
 include $root . '/app/Views/dashboard/landing.php';
 $landingHtml = (string)ob_get_clean();
@@ -104,9 +104,9 @@ restore_error_handler();
 $check($warnings === [], 'Render phát PHP Warning: ' . implode('; ', $warnings));
 $check(str_contains($html, '23%') && str_contains($html, '2.42'), 'Tổng quan render thiếu số CPU/tải thật.');
 $check(str_contains($html, 'Guardian đang canh'), 'Sidebar render thiếu Guardian đang canh theo nhịp tim.');
-$check(str_contains($html, 'V17.1.36'), 'Sidebar render thiếu phiên bản.');
+$check(str_contains($html, 'V17.1.37'), 'Sidebar render thiếu phiên bản.');
 $check(substr_count($html, 'class="nav-item') === 12, 'Render menu không đủ 12 mục.');
-$check(str_contains($landingHtml, '>V17.1.36<') && !str_contains($landingHtml, 'V V17'), 'Trang chủ render còn thừa chữ V.');
+$check(str_contains($landingHtml, '>V17.1.37<') && !str_contains($landingHtml, 'V V17'), 'Trang chủ render còn thừa chữ V.');
 
 // CPU thật: lần đầu có thể null (đang đo), lần hai phải ra số 0-100
 require $root . '/app/Services/UnifiedSystemCoreService.php';
