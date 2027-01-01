@@ -85,6 +85,8 @@ $check(!str_contains($worker, 'apt-get install -y --only-upgrade'), 'Worker còn
 $view = (string)file_get_contents($root . '/app/Views/php/index.php');
 $check(str_contains($view, 'apt-get upgrade -y') && str_contains($view, 'libssl.so.4'), 'Hướng dẫn khôi phục thiếu apt-get upgrade khi thiếu thư viện.');
 
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.36'), 'Chưa bump V17.1.36.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.36'), 'Service worker chưa bump V17.1.36.');
+// Version động: config >= V17.1.36 và service-worker khớp config (ghim cứng FAIL oan mỗi lần bump).
+preg_match("/'build' => 'Platform V([0-9.]+)'/", (string)file_get_contents($root . '/config/app.php'), $vm);
+$check(isset($vm[1]) && version_compare($vm[1], '17.1.36', '>='), 'Version config dưới V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v' . ($vm[1] ?? '')), 'Service worker không khớp version config.');
 echo "PASS v17_1_36_php_dependencies_test\n";

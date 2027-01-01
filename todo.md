@@ -1008,3 +1008,12 @@ Phát hiện thực địa 08/11/2026: `BackupService::pathsFor()` với scope s
 - [x] Hồi quy `tests/v17_1_40_smart_charging_buttons_test.php` + payload mô phỏng V17.1.39 → V17.1.40.
 - [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.40 (chờ đưa lên GitHub, Cường tự cập nhật trong panel).
 - [] Xác minh thực địa: Cường cập nhật V17.1.40, thẻ Quản lý nguồn điện nút đúng keycap Atmosphere trên máy tính và điện thoại, không chồng đè.
+
+## Bản V17.1.41 — phá vòng kẹt phát hành V17.1.39/V17.1.40
+
+- [x] Sự cố: workflow release-auto V17.1.39 và V17.1.40 đều FAILED ở bước Build and test payload. Gốc rễ: payload test dựng source nền từ tag phát hành (v39 test archive tag v17.1.39 của chính bản đang phát hành, v40 test archive v17.1.40), tag chỉ tồn tại sau khi phát hành thành công nên tar lỗi; máy local có sẵn `.build` cũ nên test PASS giả, không lộ lỗi trước khi merge.
+- [x] Vá mẫu dùng cho các bản sau: `tests/payload_base.php` dựng nền theo thứ tự tag phát hành → commit trong lịch sử git mà config/app.php ghi đúng bản nền → tag tồn tại gần nhất; vẫn mô phỏng nâng cấp thật bảo toàn storage/Cloudflare. Áp dụng cho payload test V17.1.39, V17.1.40 và V17.1.41 (nền V17.1.40 chưa có tag).
+- [x] Sửa test ghim version đang FAIL tại main (V17.1.23/24 database, V17.1.36 php dependencies, V17.1.32 atmosphere thừa chữ V/sidebar) sang kiểm tra động: version config không dưới bản giới thiệu và service-worker khớp config; ghim các test còn lại lên V17.1.41.
+- [x] Kiểm chứng clone sạch không có `.build`: build V17.1.41 + payload test PASS từ đầu.
+- [ ] Đóng gói, kiểm thử và phát hành GitHub Release V17.1.41 (chờ đưa lên GitHub, Cường tự cập nhật trong panel; bản này gồm V17.1.39 vá 500 + V17.1.40 nút Quản lý nguồn điện).
+- [] Xác minh thực địa: Cường cập nhật thẳng V17.1.41, panel hết 500, thẻ Quản lý nguồn điện nút đúng keycap, nhập IP/token ổ cắm thử bật/tắt.
