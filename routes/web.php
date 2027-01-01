@@ -180,6 +180,8 @@ $router->post('/api/telegram-commands/disable-restart', fn()=>$telegramWebhookCo
 // ===== Monitoring / Notifications / Updates =====
 $router->get('/monitoring', fn()=>$monitoringController->index());
 $router->get('/api/monitoring', fn()=>$monitoringController->api());
+$router->post('/monitoring/smart-charging/save', fn()=>$monitoringController->smartChargingSave());
+$router->post('/monitoring/smart-charging/test', fn()=>$monitoringController->smartChargingTest());
 $router->get('/notifications', fn()=>$notificationController->index());
 $router->get('/api/notifications/status', fn()=>$notificationController->status());
 $router->post('/notifications/alerts/config', fn()=>$notificationController->alertsSave());

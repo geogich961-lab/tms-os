@@ -81,6 +81,6 @@ foreach (['Khôi phục thủ công', 'dpkg --configure -a', 'tms-php-engine.sh 
     $check(str_contains($view, $needle), "Trang Quản lý PHP thiếu hướng dẫn: $needle");
 }
 
-$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.37'), 'Chưa bump V17.1.36.');
-$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.37'), 'Service worker chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/config/app.php'), 'Platform V17.1.38'), 'Chưa bump V17.1.36.');
+$check(str_contains((string)file_get_contents($root . '/public/service-worker.js'), 'tms-os-v17.1.38'), 'Service worker chưa bump V17.1.36.');
 echo "PASS v17_1_35_php_update_safety_test\n";
